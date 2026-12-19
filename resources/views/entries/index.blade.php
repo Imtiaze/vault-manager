@@ -11,14 +11,14 @@
         <div class="flex flex-wrap items-center gap-2">
             <a
                 href="{{ route('spaces.entries.index', $space) }}"
-                class="px-3 py-1.5 rounded-lg text-xs font-medium border transition {{ !$type ? 'bg-zinc-100 text-zinc-950 border-zinc-100' : 'bg-[#111114] text-zinc-400 border-[#27272A] hover:text-white' }}"
+                class="px-3 py-1.5 rounded-lg text-xs font-medium border transition {{ !$type ? 'vault-btn' : 'vault-surface vault-border vault-text-secondary hover:vault-text' }}"
             >
                 All
             </a>
             @foreach (\App\Enums\EntryType::cases() as $entryType)
                 <a
                     href="{{ route('spaces.entries.index', [$space, 'type' => $entryType->value]) }}"
-                    class="px-3 py-1.5 rounded-lg text-xs font-medium border transition {{ $type === $entryType->value ? 'bg-zinc-100 text-zinc-950 border-zinc-100' : 'bg-[#111114] text-zinc-400 border-[#27272A] hover:text-white' }}"
+                    class="px-3 py-1.5 rounded-lg text-xs font-medium border transition {{ $type === $entryType->value ? 'vault-btn' : 'vault-surface vault-border vault-text-secondary hover:vault-text' }}"
                 >
                     {{ $entryType->label() }}
                 </a>
@@ -28,7 +28,7 @@
         <button
             @click="openCreate('{{ route('spaces.entries.store', $space) }}', '{{ $type ?: 'project' }}')"
             type="button"
-            class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-zinc-100 text-zinc-950 hover:bg-white transition cursor-pointer shrink-0"
+            class="px-3.5 py-2 rounded-xl text-xs font-semibold vault-btn cursor-pointer shrink-0"
         >
             + New Entry
         </button>
@@ -36,7 +36,7 @@
 
     {{-- Entries List --}}
     @if ($entries->isEmpty())
-        <div class="bg-[#111114] border border-[#27272A] rounded-xl p-8 text-center text-sm text-zinc-500">
+        <div class="vault-surface border vault-border rounded-xl p-8 text-center text-sm vault-text-muted">
             No entries found in this space.
         </div>
     @else
@@ -48,22 +48,22 @@
                 @endphp
                 <div
                     style="--space-color: {{ $space->color_code }}"
-                    class="bg-[#111114] border border-[#27272A] rounded-xl p-5 space-y-4"
+                    class="vault-surface border vault-border rounded-xl p-5 space-y-4"
                 >
                     <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                         <div class="min-w-0 space-y-1">
                             <div class="flex items-center gap-2.5 flex-wrap">
-                                <h3 class="text-base font-semibold text-white">{{ $entry->title }}</h3>
+                                <h3 class="text-base font-semibold vault-text">{{ $entry->title }}</h3>
                                 <span class="px-2 py-0.5 rounded-md text-[11px] font-medium space-badge">
                                     {{ $entry->type->label() }}
                                 </span>
                                 @if (!empty($meta['platform']))
-                                    <span class="px-2 py-0.5 rounded-md text-[11px] bg-zinc-800 text-zinc-300 border border-zinc-700">
+                                    <span class="px-2 py-0.5 rounded-md text-[11px] vault-inner vault-text-secondary border vault-border">
                                         {{ $meta['platform'] }}
                                     </span>
                                 @endif
                                 @if (!empty($meta['category']))
-                                    <span class="px-2 py-0.5 rounded-md text-[11px] bg-zinc-900 text-zinc-400 border border-zinc-800">
+                                    <span class="px-2 py-0.5 rounded-md text-[11px] vault-inner vault-text-muted border vault-border">
                                         {{ $meta['category'] }}
                                     </span>
                                 @endif
@@ -76,7 +76,7 @@
                             @endif
 
                             @if ($entry->notes)
-                                <p class="text-xs text-zinc-400 pt-1 whitespace-pre-line">{{ $entry->notes }}</p>
+                                <p class="text-xs vault-text-secondary pt-1 whitespace-pre-line">{{ $entry->notes }}</p>
                             @endif
                         </div>
 
@@ -84,14 +84,14 @@
                             <button
                                 @click="openEdit('{{ route('spaces.entries.update', [$space, $entry]) }}', @js($entry))"
                                 type="button"
-                                class="px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-200 hover:bg-zinc-700 transition cursor-pointer"
+                                class="px-2.5 py-1 rounded-lg vault-btn cursor-pointer"
                             >
                                 Edit
                             </button>
                             <form method="POST" action="{{ route('spaces.entries.destroy', [$space, $entry]) }}" onsubmit="return confirm('Delete this entry?')">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="px-2.5 py-1 rounded-lg text-rose-400 hover:bg-rose-950/50 transition cursor-pointer">
+                                <button type="submit" class="px-2.5 py-1 rounded-lg text-rose-400 hover:bg-rose-500/10 transition cursor-pointer">
                                     Delete
                                 </button>
                             </form>
@@ -100,16 +100,16 @@
 
                     {{-- Course Progress Bar --}}
                     @if ($entry->type === \App\Enums\EntryType::Course && $progress !== null)
-                        <div class="bg-[#09090B] border border-[#27272A] rounded-lg p-3 space-y-1.5">
+                        <div class="vault-inner border vault-border rounded-lg p-3 space-y-1.5">
                             <div class="flex items-center justify-between text-xs">
-                                <span class="text-zinc-400">Course Progress</span>
-                                <span class="font-semibold text-white">{{ $progress }}%</span>
+                                <span class="vault-text-secondary">Course Progress</span>
+                                <span class="font-semibold vault-text">{{ $progress }}%</span>
                             </div>
-                            <div class="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
-                                <div class="h-full rounded-full transition-all" style="width: {{ min(100, max(0, $progress)) }}%; background-color: {{ $space->color_code }}"></div>
+                            <div class="w-full h-2 rounded-full vault-surface overflow-hidden">
+                                <div class="h-full rounded-full transition-all opacity-80" style="width: {{ min(100, max(0, $progress)) }}%; background-color: {{ $space->color_code }}"></div>
                             </div>
                             @if (!empty($meta['syllabus']))
-                                <p class="text-[11px] text-zinc-400 pt-1">Syllabus: {{ $meta['syllabus'] }}</p>
+                                <p class="text-[11px] vault-text-secondary pt-1">Syllabus: {{ $meta['syllabus'] }}</p>
                             @endif
                         </div>
                     @endif
@@ -121,9 +121,9 @@
                     @if ($extraMeta->isNotEmpty())
                         <div class="flex flex-wrap gap-2">
                             @foreach ($extraMeta as $mKey => $mVal)
-                                <div class="px-2.5 py-1 rounded-lg bg-[#09090B] border border-[#27272A] text-xs">
-                                    <span class="text-zinc-500">{{ $mKey }}:</span>
-                                    <span class="text-zinc-200">{{ is_array($mVal) ? json_encode($mVal) : $mVal }}</span>
+                                <div class="px-2.5 py-1 rounded-lg vault-inner border vault-border text-xs">
+                                    <span class="vault-text-muted">{{ $mKey }}:</span>
+                                    <span class="vault-text">{{ is_array($mVal) ? json_encode($mVal) : $mVal }}</span>
                                 </div>
                             @endforeach
                         </div>
@@ -142,11 +142,11 @@
     @endif
 
     {{-- Create/Edit Entry Modal --}}
-    <div x-show="open" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs overflow-y-auto">
-        <div @click.outside="open = false" class="w-full max-w-lg bg-[#111114] border border-[#27272A] rounded-2xl p-6 space-y-4 my-8">
+    <div x-show="open" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
+        <div @click.outside="open = false" class="w-full max-w-lg vault-surface border vault-border rounded-2xl p-6 space-y-4 my-8">
             <div class="flex items-center justify-between">
-                <h2 class="text-base font-semibold text-white" x-text="isEdit ? 'Edit Entry' : 'New Entry'"></h2>
-                <button @click="open = false" class="text-zinc-400 hover:text-white cursor-pointer">&times;</button>
+                <h2 class="text-base font-semibold vault-text" x-text="isEdit ? 'Edit Entry' : 'New Entry'"></h2>
+                <button @click="open = false" class="vault-text-secondary hover:vault-text cursor-pointer">&times;</button>
             </div>
 
             <form :action="actionUrl" method="POST" class="space-y-4">
@@ -157,12 +157,12 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-medium text-zinc-300 mb-1">Title</label>
-                        <input type="text" name="title" x-model="form.title" required class="w-full px-3 py-2 rounded-xl bg-[#09090B] border border-[#27272A] text-sm text-white">
+                        <label class="block text-xs font-medium vault-text-secondary mb-1">Title</label>
+                        <input type="text" name="title" x-model="form.title" required class="w-full px-3 py-2 rounded-xl vault-input text-sm">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-zinc-300 mb-1">Type</label>
-                        <select name="type" x-model="form.type" class="w-full px-3 py-2 rounded-xl bg-[#09090B] border border-[#27272A] text-sm text-white">
+                        <label class="block text-xs font-medium vault-text-secondary mb-1">Type</label>
+                        <select name="type" x-model="form.type" class="w-full px-3 py-2 rounded-xl vault-input text-sm">
                             @foreach (\App\Enums\EntryType::cases() as $entryType)
                                 <option value="{{ $entryType->value }}">{{ $entryType->label() }}</option>
                             @endforeach
@@ -171,30 +171,30 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-medium text-zinc-300 mb-1">URL (optional)</label>
-                    <input type="url" name="url" x-model="form.url" placeholder="https://..." class="w-full px-3 py-2 rounded-xl bg-[#09090B] border border-[#27272A] text-sm text-white">
+                    <label class="block text-xs font-medium vault-text-secondary mb-1">URL (optional)</label>
+                    <input type="url" name="url" x-model="form.url" placeholder="https://..." class="w-full px-3 py-2 rounded-xl vault-input text-sm">
                 </div>
 
                 {{-- Course-specific Metadata --}}
                 <template x-if="form.type === 'course'">
-                    <div class="p-3.5 rounded-xl bg-[#09090B] border border-[#27272A] space-y-3">
-                        <div class="text-xs font-semibold text-zinc-300">Course Details</div>
+                    <div class="p-3.5 rounded-xl vault-inner border vault-border space-y-3">
+                        <div class="text-xs font-semibold vault-text">Course Details</div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-[11px] text-zinc-400 mb-1">Platform</label>
-                                <input type="text" name="metadata[platform]" x-model="form.course.platform" placeholder="Udemy, Laracasts..." class="w-full px-2.5 py-1.5 rounded-lg bg-[#111114] border border-[#27272A] text-xs text-white">
+                                <label class="block text-[11px] vault-text-secondary mb-1">Platform</label>
+                                <input type="text" name="metadata[platform]" x-model="form.course.platform" placeholder="Udemy, Laracasts..." class="w-full px-2.5 py-1.5 rounded-lg vault-input text-xs">
                             </div>
                             <div>
-                                <label class="block text-[11px] text-zinc-400 mb-1">Category</label>
-                                <input type="text" name="metadata[category]" x-model="form.course.category" placeholder="Backend, Design..." class="w-full px-2.5 py-1.5 rounded-lg bg-[#111114] border border-[#27272A] text-xs text-white">
+                                <label class="block text-[11px] vault-text-secondary mb-1">Category</label>
+                                <input type="text" name="metadata[category]" x-model="form.course.category" placeholder="Backend, Design..." class="w-full px-2.5 py-1.5 rounded-lg vault-input text-xs">
                             </div>
                         </div>
                         <div>
-                            <label class="block text-[11px] text-zinc-400 mb-1">Syllabus / Topics</label>
-                            <input type="text" name="metadata[syllabus]" x-model="form.course.syllabus" class="w-full px-2.5 py-1.5 rounded-lg bg-[#111114] border border-[#27272A] text-xs text-white">
+                            <label class="block text-[11px] vault-text-secondary mb-1">Syllabus / Topics</label>
+                            <input type="text" name="metadata[syllabus]" x-model="form.course.syllabus" class="w-full px-2.5 py-1.5 rounded-lg vault-input text-xs">
                         </div>
                         <div>
-                            <div class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                            <div class="flex justify-between text-[11px] vault-text-secondary mb-1">
                                 <span>Progress</span>
                                 <span x-text="`${form.course.progress}%`"></span>
                             </div>
@@ -206,26 +206,26 @@
                 {{-- Dynamic Custom Key-Value Metadata --}}
                 <div class="space-y-2">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-medium text-zinc-300">Custom Metadata Fields</span>
+                        <span class="text-xs font-medium vault-text-secondary">Custom Metadata Fields</span>
                         <button type="button" @click="addMetaRow()" class="text-xs text-indigo-400 hover:text-indigo-300 cursor-pointer">+ Add field</button>
                     </div>
                     <template x-for="(row, idx) in form.customMeta" :key="idx">
                         <div class="flex items-center gap-2">
-                            <input type="text" x-model="row.key" placeholder="Key" class="w-1/3 px-2.5 py-1.5 rounded-lg bg-[#09090B] border border-[#27272A] text-xs text-white">
-                            <input type="text" :name="row.key ? `metadata[${row.key}]` : ''" x-model="row.value" placeholder="Value" class="flex-1 px-2.5 py-1.5 rounded-lg bg-[#09090B] border border-[#27272A] text-xs text-white">
+                            <input type="text" x-model="row.key" placeholder="Key" class="w-1/3 px-2.5 py-1.5 rounded-lg vault-input text-xs">
+                            <input type="text" :name="row.key ? `metadata[${row.key}]` : ''" x-model="row.value" placeholder="Value" class="flex-1 px-2.5 py-1.5 rounded-lg vault-input text-xs">
                             <button type="button" @click="removeMetaRow(idx)" class="text-rose-400 px-2 text-xs cursor-pointer">&times;</button>
                         </div>
                     </template>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-medium text-zinc-300 mb-1">Notes</label>
-                    <textarea name="notes" x-model="form.notes" rows="3" class="w-full px-3 py-2 rounded-xl bg-[#09090B] border border-[#27272A] text-sm text-white"></textarea>
+                    <label class="block text-xs font-medium vault-text-secondary mb-1">Notes</label>
+                    <textarea name="notes" x-model="form.notes" rows="3" class="w-full px-3 py-2 rounded-xl vault-input text-sm"></textarea>
                 </div>
 
                 <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" @click="open = false" class="px-4 py-2 rounded-xl text-xs font-medium text-zinc-300 bg-zinc-800 hover:bg-zinc-700 cursor-pointer">Cancel</button>
-                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-zinc-100 text-zinc-950 hover:bg-white cursor-pointer">Save Entry</button>
+                    <button type="button" @click="open = false" class="px-4 py-2 rounded-xl text-xs font-medium vault-text-secondary hover:vault-text cursor-pointer">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold vault-btn cursor-pointer">Save Entry</button>
                 </div>
             </form>
         </div>

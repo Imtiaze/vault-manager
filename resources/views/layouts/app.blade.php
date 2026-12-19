@@ -1,14 +1,19 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Vault Manager')</title>
+    <script>
+        if (localStorage.getItem('vault_theme') === 'light') {
+            document.documentElement.classList.add('theme-light');
+        }
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body
-    class="min-h-screen bg-[#09090B] text-zinc-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200"
+    class="min-h-screen vault-canvas antialiased selection:bg-indigo-500/25"
     x-data="{ sidebarOpen: false }"
     @if (session('status'))
         x-init="$nextTick(() => $store.toast.show(@js(session('status')), 'success'))"

@@ -7,21 +7,42 @@
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
-    --color-vault-bg: #09090B;
-    --color-vault-surface: #111114;
-    --color-vault-elevated: #18181B;
-    --color-vault-border: #27272A;
+}
+
+:root {
+    --bg-canvas: #13161C;
+    --bg-surface: #1A1E26;
+    --bg-inner: #222732;
+    --bg-btn: #2B3240;
+    --bg-btn-hover: #343C4D;
+    --border-subtle: #2E3440;
+    --border-btn: #3B4252;
+    --text-primary: #E2E8F0;
+    --text-secondary: #94A3B8;
+    --text-muted: #7B8794;
+    color-scheme: dark;
+}
+
+html.theme-light {
+    --bg-canvas: #F8FAFC;
+    --bg-surface: #FFFFFF;
+    --bg-inner: #F1F5F9;
+    --bg-btn: #E2E8F0;
+    --bg-btn-hover: #CBD5E1;
+    --border-subtle: #E2E8F0;
+    --border-btn: #CBD5E1;
+    --text-primary: #1E293B;
+    --text-secondary: #475569;
+    --text-muted: #64748B;
+    color-scheme: light;
 }
 
 @layer base {
-    html {
-        color-scheme: dark;
-    }
-
     body {
-        background-color: #09090B;
-        color: #FAFAFA;
+        background-color: var(--bg-canvas);
+        color: var(--text-primary);
         -webkit-font-smoothing: antialiased;
+        transition: background-color 150ms ease, color 150ms ease;
     }
 }
 
@@ -29,22 +50,79 @@
     display: none !important;
 }
 
-/* Space-color accent helpers powered by inline --space-color */
+.vault-canvas {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+}
+
+.vault-surface {
+    background-color: var(--bg-surface);
+    border-color: var(--border-subtle);
+}
+
+.vault-inner {
+    background-color: var(--bg-inner);
+    border-color: var(--border-subtle);
+}
+
+.vault-border {
+    border-color: var(--border-subtle);
+}
+
+.vault-text {
+    color: var(--text-primary);
+}
+
+.vault-text-secondary {
+    color: var(--text-secondary);
+}
+
+.vault-text-muted {
+    color: var(--text-muted);
+}
+
+.vault-btn {
+    background-color: var(--bg-btn);
+    color: var(--text-primary);
+    border: 1px solid var(--border-btn);
+    transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.vault-btn:hover {
+    background-color: var(--bg-btn-hover);
+}
+
+.vault-input {
+    background-color: var(--bg-inner);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+}
+
+.vault-input::placeholder {
+    color: var(--text-muted);
+}
+
+.vault-input:focus {
+    outline: none;
+    border-color: #6366F1;
+}
+
+/* Toned-down Space color accents (no neon glare) */
 .space-accent-top {
-    border-top: 2px solid var(--space-color, #6366F1);
+    border-top: 2px solid color-mix(in srgb, var(--space-color, #6366F1) 60%, var(--border-subtle));
 }
 
 .space-accent-left {
-    border-left: 3px solid var(--space-color, #6366F1);
+    border-left: 3px solid color-mix(in srgb, var(--space-color, #6366F1) 65%, var(--border-subtle));
 }
 
 .space-badge {
-    background-color: color-mix(in srgb, var(--space-color, #6366F1) 14%, transparent);
-    color: var(--space-color, #6366F1);
-    border: 1px solid color-mix(in srgb, var(--space-color, #6366F1) 30%, transparent);
+    background-color: color-mix(in srgb, var(--space-color, #6366F1) 12%, transparent);
+    color: color-mix(in srgb, var(--space-color, #6366F1) 80%, var(--text-primary));
+    border: 1px solid color-mix(in srgb, var(--space-color, #6366F1) 24%, transparent);
 }
 
 .space-tab-active {
-    border-bottom: 2px solid var(--space-color, #6366F1);
-    color: #FAFAFA;
+    border-bottom: 2px solid color-mix(in srgb, var(--space-color, #6366F1) 75%, var(--text-primary));
+    color: var(--text-primary);
 }

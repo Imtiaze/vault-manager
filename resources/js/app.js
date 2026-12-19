@@ -65,6 +65,16 @@ async function copyTextToClipboard(text) {
     return copied;
 }
 
+Alpine.store('theme', {
+    mode: localStorage.getItem('vault_theme') === 'light' ? 'light' : 'dark',
+
+    toggle() {
+        this.mode = this.mode === 'dark' ? 'light' : 'dark';
+        localStorage.setItem('vault_theme', this.mode);
+        document.documentElement.classList.toggle('theme-light', this.mode === 'light');
+    },
+});
+
 Alpine.store('toast', {
     items: [],
 
