@@ -292,6 +292,85 @@ Alpine.data('partnerNid', (revealUrl) => ({
     },
 }));
 
+Alpine.data('bankAccountCard', (revealUrl) => ({
+    revealed: false,
+    loading: false,
+    countdown: 0,
+    timerId: null,
+    secrets: {
+        ibanking_username: null,
+        ibanking_password: null,
+        card_number: null,
+        card_expiry: null,
+        pin_or_tpin: null,
+    },
+
+    async copyPlain(value, label = 'Value') {
+        if (!value) {
+            Alpine.store('toast').show(`${label} is empty.`, 'info');
+            return;
+        }
+        const ok = await copyTextToClipboard(value);
+        Alpine.store('toast').show(ok ? `${label} copied!` : 'Clipboard copy failed.', ok ? 'success' : 'error');
+    },
+
+    async reveal() {
+        if (this.revealed) {
+            this.mask();
+            return;
+        }
+
+        this.loading = true;
+        try {
+            const data = await vaultFetch(revealUrl);
+            this.secrets = {
+                ibanking_username: data.ibanking_username ?? '',
+                ibanking_password: data.ibanking_password ?? '',
+                card_number: data.card_number ?? '',
+                card_expiry: data.card_expiry ?? '',
+                pin_or_tpin: data.pin_or_tpin ?? '',
+            };
+            this.revealed = true;
+            this.startCountdown();
+        } catch (err) {
+            Alpine.store('toast').show(err.message || 'Failed to reveal bank secrets.', 'error');
+        } finally {
+            this.loading = false;
+        }
+    },
+
+    startCountdown() {
+        this.stopCountdown();
+        this.countdown = 30;
+        this.timerId = setInterval(() => {
+            this.countdown -= 1;
+            if (this.countdown <= 0) {
+                this.mask();
+            }
+        }, 1000);
+    },
+
+    stopCountdown() {
+        if (this.timerId) {
+            clearInterval(this.timerId);
+            this.timerId = null;
+        }
+    },
+
+    mask() {
+        this.stopCountdown();
+        this.revealed = false;
+        this.countdown = 0;
+        this.secrets = {
+            ibanking_username: null,
+            ibanking_password: null,
+            card_number: null,
+            card_expiry: null,
+            pin_or_tpin: null,
+        };
+    },
+}));
+
 Alpine.data('entryModal', () => ({
     open: false,
     isEdit: false,

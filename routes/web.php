@@ -4,6 +4,7 @@ use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
+use App\Http\Controllers\BankAccountController;
 use App\Http\Controllers\CredentialController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EntryController;
@@ -41,7 +42,10 @@ Route::middleware('auth')->group(function (): void {
 
         // Entries
         Route::get('/spaces/{space:slug}/entries', [EntryController::class, 'index'])->name('spaces.entries.index');
+        Route::get('/spaces/{space:slug}/entries/{entry}', [EntryController::class, 'show'])->name('spaces.entries.show');
         Route::post('/spaces/{space:slug}/entries', [EntryController::class, 'store'])->name('spaces.entries.store');
+        Route::post('/spaces/{space:slug}/entries/{entry}/attach-credential', [EntryController::class, 'attachCredential'])->name('spaces.entries.attach-credential');
+        Route::delete('/spaces/{space:slug}/entries/{entry}/detach-credential/{credential}', [EntryController::class, 'detachCredential'])->name('spaces.entries.detach-credential');
         Route::match(['put', 'patch'], '/spaces/{space:slug}/entries/{entry}', [EntryController::class, 'update'])->name('spaces.entries.update');
         Route::delete('/spaces/{space:slug}/entries/{entry}', [EntryController::class, 'destroy'])->name('spaces.entries.destroy');
 
@@ -50,12 +54,19 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/spaces/{space:slug}/credentials', [CredentialController::class, 'store'])->name('spaces.credentials.store');
         Route::match(['put', 'patch'], '/spaces/{space:slug}/credentials/{credential}', [CredentialController::class, 'update'])->name('spaces.credentials.update');
         Route::delete('/spaces/{space:slug}/credentials/{credential}', [CredentialController::class, 'destroy'])->name('spaces.credentials.destroy');
+
+        // Bank Accounts & Wallets
+        Route::get('/spaces/{space:slug}/bank-accounts', [BankAccountController::class, 'index'])->name('spaces.bank-accounts.index');
+        Route::post('/spaces/{space:slug}/bank-accounts', [BankAccountController::class, 'store'])->name('spaces.bank-accounts.store');
+        Route::match(['put', 'patch'], '/spaces/{space:slug}/bank-accounts/{bankAccount}', [BankAccountController::class, 'update'])->name('spaces.bank-accounts.update');
+        Route::delete('/spaces/{space:slug}/bank-accounts/{bankAccount}', [BankAccountController::class, 'destroy'])->name('spaces.bank-accounts.destroy');
     });
 
     // Audited sensitive reveal/copy endpoints
     Route::post('/partners/{partner}/reveal-nid', [PartnerController::class, 'revealNid'])->name('partners.reveal-nid');
     Route::post('/credentials/{credential}/reveal', [CredentialController::class, 'reveal'])->name('credentials.reveal');
     Route::post('/credentials/{credential}/copy', [CredentialController::class, 'copy'])->name('credentials.copy');
+    Route::post('/bank-accounts/{bankAccount}/reveal', [BankAccountController::class, 'reveal'])->name('bank-accounts.reveal');
 
     // Polymorphic attachments & authenticated private streaming
     Route::post('/attachments', [AttachmentController::class, 'store'])->name('attachments.store');

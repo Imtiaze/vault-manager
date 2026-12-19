@@ -16,7 +16,7 @@
 
 <div class="space-y-6">
     {{-- Quick Stats --}}
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <a href="{{ route('spaces.entries.index', $space) }}" class="vault-surface border vault-border hover:border-[#3B4252] rounded-xl p-4 transition">
             <div class="text-xs vault-text-secondary">Dynamic Entries</div>
             <div class="mt-1 text-2xl font-semibold vault-text">{{ $space->entries_count }}</div>
@@ -24,6 +24,10 @@
         <a href="{{ route('spaces.credentials.index', $space) }}" class="vault-surface border vault-border hover:border-[#3B4252] rounded-xl p-4 transition">
             <div class="text-xs vault-text-secondary">Encrypted Credentials</div>
             <div class="mt-1 text-2xl font-semibold vault-text">{{ $space->credentials_count }}</div>
+        </a>
+        <a href="{{ route('spaces.bank-accounts.index', $space) }}" class="vault-surface border vault-border hover:border-[#3B4252] rounded-xl p-4 transition">
+            <div class="text-xs vault-text-secondary">Bank Accounts</div>
+            <div class="mt-1 text-2xl font-semibold vault-text">{{ $space->bank_accounts_count }}</div>
         </a>
         <a href="{{ route('spaces.partners.index', $space) }}" class="vault-surface border vault-border hover:border-[#3B4252] rounded-xl p-4 transition">
             <div class="text-xs vault-text-secondary">Partners & Team</div>

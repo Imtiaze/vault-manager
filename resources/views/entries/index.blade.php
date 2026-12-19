@@ -5,7 +5,7 @@
 @section('content')
 @include('partials.space-header')
 
-<div x-data="entryModal()" class="space-y-6">
+<div x-data="{ search: '', ...entryModal() }" class="space-y-6">
     {{-- Filter Bar --}}
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
@@ -25,13 +25,21 @@
             @endforeach
         </div>
 
-        <button
-            @click="openCreate('{{ route('spaces.entries.store', $space) }}', '{{ $type ?: 'project' }}')"
-            type="button"
-            class="px-3.5 py-2 rounded-xl text-xs font-semibold vault-btn cursor-pointer shrink-0"
-        >
-            + New Entry
-        </button>
+        <div class="flex items-center gap-2 shrink-0">
+            <input
+                type="search"
+                x-model="search"
+                placeholder="Search entries..."
+                class="w-full sm:w-48 px-3 py-2 rounded-xl vault-input text-xs min-h-[40px]"
+            >
+            <button
+                @click="openCreate('{{ route('spaces.entries.store', $space) }}', '{{ $type ?: 'project' }}')"
+                type="button"
+                class="px-3.5 py-2 rounded-xl text-xs font-semibold vault-btn cursor-pointer shrink-0 min-h-[40px]"
+            >
+                + New Entry
+            </button>
+        </div>
     </div>
 
     {{-- Entries List --}}
@@ -45,18 +53,38 @@
                 @php
                     $meta = $entry->metadata ?? [];
                     $progress = isset($meta['progress']) ? (int) $meta['progress'] : null;
+                    $entrySearch = strtolower(implode(' ', array_filter([
+                        $entry->title,
+                        $entry->url,
+                        $entry->notes,
+                        $meta['platform'] ?? null,
+                        $meta['category'] ?? null,
+                    ])));
                 @endphp
                 <div
+                    x-show="!search.trim() || @js($entrySearch).includes(search.trim().toLowerCase())"
                     style="--space-color: {{ $space->color_code }}"
                     class="vault-surface border vault-border rounded-xl p-5 space-y-4"
                 >
                     <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                         <div class="min-w-0 space-y-1">
                             <div class="flex items-center gap-2.5 flex-wrap">
-                                <h3 class="text-base font-semibold vault-text">{{ $entry->title }}</h3>
+                                <a href="{{ route('spaces.entries.show', [$space, $entry]) }}" class="text-base font-semibold vault-text hover:underline">
+                                    {{ $entry->title }}
+                                </a>
                                 <span class="px-2 py-0.5 rounded-md text-[11px] font-medium space-badge">
                                     {{ $entry->type->label() }}
                                 </span>
+                                @if ($entry->credentials->isNotEmpty())
+                                    <a href="{{ route('spaces.entries.show', [$space, $entry]) }}" class="px-2 py-0.5 rounded-md text-[11px] vault-inner vault-text-secondary border vault-border hover:vault-text">
+                                        {{ $entry->credentials->count() }} {{ Str::plural('credential', $entry->credentials->count()) }}
+                                    </a>
+                                @endif
+                                @if ($entry->attachments->isNotEmpty())
+                                    <a href="{{ route('spaces.entries.show', [$space, $entry]) }}" class="px-2 py-0.5 rounded-md text-[11px] vault-inner vault-text-secondary border vault-border hover:vault-text">
+                                        {{ $entry->attachments->count() }} {{ Str::plural('file', $entry->attachments->count()) }}
+                                    </a>
+                                @endif
                                 @if (!empty($meta['platform']))
                                     <span class="px-2 py-0.5 rounded-md text-[11px] vault-inner vault-text-secondary border vault-border">
                                         {{ $meta['platform'] }}
@@ -81,6 +109,12 @@
                         </div>
 
                         <div class="flex items-center gap-2 shrink-0 text-xs">
+                            <a
+                                href="{{ route('spaces.entries.show', [$space, $entry]) }}"
+                                class="px-2.5 py-1 rounded-lg vault-btn"
+                            >
+                                Details &rarr;
+                            </a>
                             <button
                                 @click="openEdit('{{ route('spaces.entries.update', [$space, $entry]) }}', @js($entry))"
                                 type="button"
@@ -119,23 +153,15 @@
                         $extraMeta = collect($meta)->except(['platform', 'category', 'syllabus', 'progress']);
                     @endphp
                     @if ($extraMeta->isNotEmpty())
-                        <div class="flex flex-wrap gap-2">
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
                             @foreach ($extraMeta as $mKey => $mVal)
-                                <div class="px-2.5 py-1 rounded-lg vault-inner border vault-border text-xs">
-                                    <span class="vault-text-muted">{{ $mKey }}:</span>
-                                    <span class="vault-text">{{ is_array($mVal) ? json_encode($mVal) : $mVal }}</span>
+                                <div class="px-3 py-2 rounded-lg vault-inner border vault-border text-xs">
+                                    <div class="text-[10px] uppercase tracking-wider vault-text-muted truncate">{{ str_replace('_', ' ', $mKey) }}</div>
+                                    <div class="vault-text font-medium truncate mt-0.5">{{ is_array($mVal) ? json_encode($mVal) : $mVal }}</div>
                                 </div>
                             @endforeach
                         </div>
                     @endif
-
-                    {{-- Entry Attachments --}}
-                    @include('partials.attachments', [
-                        'attachableType' => 'entry',
-                        'attachableId' => $entry->id,
-                        'attachments' => $entry->attachments,
-                        'title' => 'Entry Files',
-                    ])
                 </div>
             @endforeach
         </div>

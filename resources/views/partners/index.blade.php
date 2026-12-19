@@ -132,9 +132,18 @@
                     </div>
 
                     {{-- Revealed NID Box --}}
-                    <div x-show="revealed" x-cloak class="vault-inner border border-amber-500/30 rounded-lg px-3.5 py-2.5 flex items-center justify-between text-xs">
+                    <div x-show="revealed" x-cloak class="vault-inner border border-amber-500/30 rounded-lg px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
                         <span class="vault-text-secondary">NID / Voter ID:</span>
-                        <span class="font-mono text-amber-300 font-semibold" x-text="nid"></span>
+                        <div class="flex items-center gap-3">
+                            <span class="font-mono text-amber-300 font-semibold" x-text="nid"></span>
+                            <button
+                                type="button"
+                                @click="if (nid && nid !== 'Not provided') { navigator.clipboard?.writeText(nid); $store.toast.show('NID copied!', 'success'); }"
+                                class="text-[11px] vault-text-secondary hover:vault-text cursor-pointer"
+                            >
+                                Copy
+                            </button>
+                        </div>
                     </div>
 
                     @include('partials.attachments', [

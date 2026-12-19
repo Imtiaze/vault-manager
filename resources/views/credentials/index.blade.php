@@ -7,6 +7,7 @@
 
 <div
     x-data="{
+        search: '',
         modalOpen: false,
         isEdit: false,
         actionUrl: '{{ route('spaces.credentials.store', $space) }}',
@@ -78,13 +79,21 @@
             @endforeach
         </div>
 
-        <button
-            @click="openCreate()"
-            type="button"
-            class="px-3.5 py-2 rounded-xl text-xs font-semibold vault-btn cursor-pointer shrink-0"
-        >
-            + Add Credential
-        </button>
+        <div class="flex items-center gap-2 shrink-0">
+            <input
+                type="search"
+                x-model="search"
+                placeholder="Search credentials..."
+                class="w-full sm:w-52 px-3 py-2 rounded-xl vault-input text-xs min-h-[40px]"
+            >
+            <button
+                @click="openCreate()"
+                type="button"
+                class="px-3.5 py-2 rounded-xl text-xs font-semibold vault-btn cursor-pointer shrink-0 min-h-[40px]"
+            >
+                + Add Credential
+            </button>
+        </div>
     </div>
 
     {{-- Credential Cards --}}
@@ -95,8 +104,18 @@
     @else
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             @foreach ($credentials as $credential)
+                @php
+                    $searchHaystack = strtolower(implode(' ', array_filter([
+                        $credential->label,
+                        $credential->host_or_url,
+                        $credential->database_name,
+                        $credential->entry?->title,
+                        $credential->credential_type->label(),
+                    ])));
+                @endphp
                 <div
                     x-data="credentialCard('{{ route('credentials.reveal', $credential) }}', '{{ route('credentials.copy', $credential) }}')"
+                    x-show="!search.trim() || @js($searchHaystack).includes(search.trim().toLowerCase())"
                     style="--space-color: {{ $space->color_code }}"
                     class="vault-surface border vault-border rounded-xl p-5 space-y-4 flex flex-col justify-between"
                 >
@@ -136,7 +155,12 @@
                                             <div class="text-[10px] uppercase tracking-wider vault-text-muted">Host / URL</div>
                                             <div class="vault-text font-mono truncate">{{ $credential->host_or_url }}</div>
                                         </div>
-                                        <button @click="copy('host_or_url', 'Host/URL')" type="button" class="text-[11px] vault-text-secondary hover:vault-text cursor-pointer shrink-0">Copy</button>
+                                        <div class="flex items-center gap-2 shrink-0">
+                                            @if (str_starts_with($credential->host_or_url, 'http://') || str_starts_with($credential->host_or_url, 'https://'))
+                                                <a href="{{ $credential->host_or_url }}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-indigo-400 hover:underline" title="Open URL">&#8599;</a>
+                                            @endif
+                                            <button @click="copy('host_or_url', 'Host/URL')" type="button" class="text-[11px] vault-text-secondary hover:vault-text cursor-pointer">Copy</button>
+                                        </div>
                                     </div>
                                 @endif
                                 @if ($credential->database_name)
@@ -248,12 +272,12 @@
                     />
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 gap-4" :class="form.credential_type === 'database' ? 'sm:grid-cols-2' : ''">
                     <div>
                         <label class="block text-xs font-medium vault-text-secondary mb-1">Host or URL</label>
-                        <input type="text" name="host_or_url" x-model="form.host_or_url" class="w-full px-3 py-2 rounded-xl vault-input text-sm font-mono">
+                        <input type="text" name="host_or_url" x-model="form.host_or_url" placeholder="https://..." class="w-full px-3 py-2 rounded-xl vault-input text-sm font-mono">
                     </div>
-                    <div>
+                    <div x-show="form.credential_type === 'database'" x-cloak>
                         <label class="block text-xs font-medium vault-text-secondary mb-1">Database Name</label>
                         <input type="text" name="database_name" x-model="form.database_name" class="w-full px-3 py-2 rounded-xl vault-input text-sm font-mono">
                     </div>
@@ -263,6 +287,7 @@
                     <div>
                         <label class="block text-xs font-medium vault-text-secondary mb-1">Username</label>
                         <input type="text" name="username" x-model="form.username" class="w-full px-3 py-2 rounded-xl vault-input text-sm font-mono">
+                        <p x-show="isEdit" class="mt-1 text-[11px] vault-text-muted">Leave blank to keep existing.</p>
                     </div>
                     <div>
                         <label class="block text-xs font-medium vault-text-secondary mb-1">Password</label>

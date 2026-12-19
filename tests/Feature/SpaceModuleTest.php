@@ -123,6 +123,33 @@ class SpaceModuleTest extends TestCase
 
         $entry = Entry::where('space_id', $courses->id)->firstOrFail();
 
+        // Entry details page renders and scopes properly
+        $this->get("/spaces/{$courses->slug}/entries/{$entry->id}")
+            ->assertOk()
+            ->assertSee('Laracasts Architecture');
+
+        // Attach and detach an existing credential
+        $cred = \App\Models\Credential::create([
+            'space_id' => $courses->id,
+            'label' => 'Laracasts Login',
+            'credential_type' => \App\Enums\CredentialType::CourseLogin,
+            'username' => 'student',
+            'password' => 'pass',
+        ]);
+
+        $this->post("/spaces/{$courses->slug}/entries/{$entry->id}/attach-credential", [
+            'credential_id' => $cred->id,
+        ])->assertRedirect();
+
+        $this->assertSame($entry->id, $cred->fresh()->entry_id);
+
+        $this->delete("/spaces/{$courses->slug}/entries/{$entry->id}/detach-credential/{$cred->id}")
+            ->assertRedirect();
+
+        $this->assertNull($cred->fresh()->entry_id);
+
+        $this->get("/spaces/{$other->slug}/entries/{$entry->id}")->assertNotFound();
+
         // Scope binding must reject mismatched space
         $this->putJson("/spaces/{$other->slug}/entries/{$entry->id}", [
             'title' => 'Hijack',

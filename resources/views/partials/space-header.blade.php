@@ -41,6 +41,12 @@
             Credentials
         </a>
         <a
+            href="{{ route('spaces.bank-accounts.index', $space) }}"
+            class="min-h-[44px] flex items-center font-medium whitespace-nowrap transition {{ request()->routeIs('spaces.bank-accounts.*') ? 'space-tab-active' : 'vault-text-secondary hover:vault-text' }}"
+        >
+            Bank Accounts
+        </a>
+        <a
             href="{{ route('spaces.partners.index', $space) }}"
             class="min-h-[44px] flex items-center font-medium whitespace-nowrap transition {{ request()->routeIs('spaces.partners.*') ? 'space-tab-active' : 'vault-text-secondary hover:vault-text' }}"
         >

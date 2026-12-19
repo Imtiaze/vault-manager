@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Contracts\Storage\FileStorageInterface;
+use App\Models\BankAccount;
 use App\Models\Entry;
 use App\Models\Partner;
 use App\Models\Space;
@@ -32,6 +33,7 @@ class AppServiceProvider extends ServiceProvider
             'space' => Space::class,
             'partner' => Partner::class,
             'entry' => Entry::class,
+            'bank_account' => BankAccount::class,
         ]);
 
         View::composer(['partials.sidebar', 'partials.mobile-nav'], function ($view): void {

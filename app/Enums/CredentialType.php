@@ -8,6 +8,7 @@ enum CredentialType: string
     case CourseLogin = 'course_login';
     case Hosting = 'hosting';
     case Api = 'api';
+    case Social = 'social';
     case Other = 'other';
 
     public function label(): string
@@ -17,6 +18,7 @@ enum CredentialType: string
             self::CourseLogin => 'Course Login',
             self::Hosting => 'Hosting',
             self::Api => 'API',
+            self::Social => 'Social / Platform',
             self::Other => 'Other',
         };
     }

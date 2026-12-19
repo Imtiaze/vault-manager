@@ -54,6 +54,10 @@ class CredentialController extends Controller
     {
         $data = $request->validated();
 
+        if (blank($data['username'] ?? null)) {
+            unset($data['username']);
+        }
+
         if (blank($data['password'] ?? null)) {
             unset($data['password']);
         }

@@ -5,6 +5,9 @@ namespace App\Enums;
 enum EntryType: string
 {
     case Project = 'project';
+    case Document = 'document';
+    case Asset = 'asset';
+    case Utility = 'utility';
     case Link = 'link';
     case Course = 'course';
     case Note = 'note';
@@ -13,6 +16,9 @@ enum EntryType: string
     {
         return match ($this) {
             self::Project => 'Project',
+            self::Document => 'Document / ID',
+            self::Asset => 'Asset / Gear',
+            self::Utility => 'Utility / Service',
             self::Link => 'Link',
             self::Course => 'Course',
             self::Note => 'Note',
