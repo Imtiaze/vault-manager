@@ -94,7 +94,7 @@
                         <th class="px-4 py-3">Timestamp</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y vault-border">
+                <tbody class="vault-divide">
                     @forelse ($logs as $log)
                         @php
                             $badgeClass = match ($log->action->value) {

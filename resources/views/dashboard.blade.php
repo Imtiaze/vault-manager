@@ -74,7 +74,7 @@
         @if ($recentLogs->isEmpty())
             <div class="p-6 text-xs vault-text-muted">No activity recorded yet.</div>
         @else
-            <div class="divide-y vault-border">
+            <div class="vault-divide">
                 @foreach ($recentLogs as $log)
                     <div class="px-5 py-3 flex items-center justify-between gap-4 text-xs">
                         <div class="flex items-center gap-3 min-w-0">

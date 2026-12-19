@@ -101,6 +101,10 @@ html.theme-light {
     border-color: var(--border-subtle);
 }
 
+.vault-divide > :not(:last-child) {
+    border-bottom: 1px solid var(--border-subtle);
+}
+
 .vault-text {
     color: var(--text-primary);
 }

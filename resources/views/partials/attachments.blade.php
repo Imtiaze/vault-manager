@@ -54,7 +54,7 @@
     @if ($attachments->isEmpty())
         <p class="text-xs vault-text-muted">No files attached yet.</p>
     @else
-        <div class="divide-y vault-border border vault-border rounded-lg vault-inner">
+        <div class="vault-divide border vault-border rounded-lg vault-inner">
             @foreach ($attachments as $attachment)
                 <div class="px-3.5 py-2.5 flex items-center justify-between gap-3">
                     <div class="min-w-0 flex items-center gap-2.5">
