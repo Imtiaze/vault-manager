@@ -22,6 +22,8 @@ class UiRenderingTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('csrf-token', false)
+            ->assertSee('manifest.webmanifest', false)
+            ->assertSee('Mobile Navigation', false)
             ->assertSee('Stynero');
 
         $this->get('/spaces')->assertOk()->assertSee('Manage Spaces');

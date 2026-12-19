@@ -1,5 +1,5 @@
 <div
-    class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"
+    class="fixed bottom-20 md:bottom-6 right-4 md:right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"
     aria-live="polite"
 >
     <template x-for="item in $store.toast.items" :key="item.id">

@@ -38,12 +38,37 @@ html.theme-light {
 }
 
 @layer base {
+    html,
+    body {
+        overscroll-behavior-y: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+
     body {
         background-color: var(--bg-canvas);
         color: var(--text-primary);
         -webkit-font-smoothing: antialiased;
         transition: background-color 150ms ease, color 150ms ease;
     }
+}
+
+/* Prevent iOS Safari auto-zoom on form input focus */
+@media (max-width: 767px) {
+    input,
+    select,
+    textarea {
+        font-size: 16px !important;
+    }
+}
+
+/* Hide scrollbars for smooth horizontal mobile tab scrolling */
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
 }
 
 [x-cloak] {

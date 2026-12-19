@@ -34,7 +34,7 @@ class AppServiceProvider extends ServiceProvider
             'entry' => Entry::class,
         ]);
 
-        View::composer('partials.sidebar', function ($view): void {
+        View::composer(['partials.sidebar', 'partials.mobile-nav'], function ($view): void {
             $view->with(
                 'sidebarSpaces',
                 Space::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'slug', 'color_code', 'icon'])

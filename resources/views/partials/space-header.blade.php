@@ -21,28 +21,28 @@
         </div>
     </div>
 
-    <div class="px-5 sm:px-6 border-t vault-border flex items-center gap-6 overflow-x-auto text-sm">
+    <div class="px-5 sm:px-6 border-t vault-border flex items-center gap-6 overflow-x-auto no-scrollbar text-sm">
         <a
             href="{{ route('spaces.show', $space) }}"
-            class="py-3 font-medium whitespace-nowrap transition {{ request()->routeIs('spaces.show') ? 'space-tab-active' : 'vault-text-secondary hover:vault-text' }}"
+            class="min-h-[44px] flex items-center font-medium whitespace-nowrap transition {{ request()->routeIs('spaces.show') ? 'space-tab-active' : 'vault-text-secondary hover:vault-text' }}"
         >
             Overview
         </a>
         <a
             href="{{ route('spaces.entries.index', $space) }}"
-            class="py-3 font-medium whitespace-nowrap transition {{ request()->routeIs('spaces.entries.*') ? 'space-tab-active' : 'vault-text-secondary hover:vault-text' }}"
+            class="min-h-[44px] flex items-center font-medium whitespace-nowrap transition {{ request()->routeIs('spaces.entries.*') ? 'space-tab-active' : 'vault-text-secondary hover:vault-text' }}"
         >
             Entries
         </a>
         <a
             href="{{ route('spaces.credentials.index', $space) }}"
-            class="py-3 font-medium whitespace-nowrap transition {{ request()->routeIs('spaces.credentials.*') ? 'space-tab-active' : 'vault-text-secondary hover:vault-text' }}"
+            class="min-h-[44px] flex items-center font-medium whitespace-nowrap transition {{ request()->routeIs('spaces.credentials.*') ? 'space-tab-active' : 'vault-text-secondary hover:vault-text' }}"
         >
             Credentials
         </a>
         <a
             href="{{ route('spaces.partners.index', $space) }}"
-            class="py-3 font-medium whitespace-nowrap transition {{ request()->routeIs('spaces.partners.*') ? 'space-tab-active' : 'vault-text-secondary hover:vault-text' }}"
+            class="min-h-[44px] flex items-center font-medium whitespace-nowrap transition {{ request()->routeIs('spaces.partners.*') ? 'space-tab-active' : 'vault-text-secondary hover:vault-text' }}"
         >
             Partners
         </a>

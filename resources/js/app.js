@@ -71,9 +71,20 @@ Alpine.store('theme', {
     toggle() {
         this.mode = this.mode === 'dark' ? 'light' : 'dark';
         localStorage.setItem('vault_theme', this.mode);
-        document.documentElement.classList.toggle('theme-light', this.mode === 'light');
+        const isLight = this.mode === 'light';
+        document.documentElement.classList.toggle('theme-light', isLight);
+        const meta = document.getElementById('vault-theme-color');
+        if (meta) {
+            meta.setAttribute('content', isLight ? '#F8FAFC' : '#13161C');
+        }
     },
 });
+
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+}
 
 Alpine.store('toast', {
     items: [],

@@ -102,12 +102,17 @@
         @endforeach
     </div>
 
-    {{-- Create/Edit Modal --}}
-    <div x-show="modalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-        <div @click.outside="modalOpen = false" class="w-full max-w-lg vault-surface border vault-border rounded-2xl p-6 space-y-4">
+    {{-- Create/Edit Modal (Bottom sheet on mobile, centered on md+) --}}
+    <div x-show="modalOpen" x-cloak class="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4 bg-black/60 backdrop-blur-xs">
+        <div
+            @click.outside="modalOpen = false"
+            style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));"
+            class="w-full max-w-lg vault-surface border vault-border rounded-t-2xl md:rounded-2xl p-6 md:pb-6 space-y-4 max-h-[90dvh] overflow-y-auto"
+        >
+            <div class="w-10 h-1 rounded-full bg-zinc-600/50 mx-auto md:hidden"></div>
             <div class="flex items-center justify-between">
                 <h2 class="text-base font-semibold vault-text" x-text="isEdit ? 'Edit Space' : 'Create Space'"></h2>
-                <button @click="modalOpen = false" class="vault-text-secondary hover:vault-text cursor-pointer">&times;</button>
+                <button @click="modalOpen = false" class="vault-text-secondary hover:vault-text cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center -mr-2">&times;</button>
             </div>
 
             <form :action="actionUrl" method="POST" class="space-y-4">
