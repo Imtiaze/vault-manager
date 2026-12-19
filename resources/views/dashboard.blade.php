@@ -6,7 +6,7 @@
 @section('topbar_actions')
     <a
         href="{{ route('spaces.index') }}"
-        class="px-3 py-1.5 rounded-lg text-xs font-medium vault-btn"
+        class="inline-flex items-center h-10 md:h-9 px-3 rounded-lg text-xs font-medium vault-btn"
     >
         + Manage Spaces
     </a>

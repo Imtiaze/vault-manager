@@ -86,6 +86,63 @@ if ('serviceWorker' in navigator) {
     });
 }
 
+// Global form submit loader & double-submit protection for all mutating forms
+const SPINNER_SVG = `<svg class="w-3.5 h-3.5 animate-spin shrink-0 inline-block mr-1.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>`;
+
+document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement)) {
+        return;
+    }
+
+    const method = (form.getAttribute('method') || 'GET').toUpperCase();
+    if (method === 'GET' || form.hasAttribute('data-no-loader')) {
+        return;
+    }
+
+    if (form.dataset.submitting === 'true') {
+        event.preventDefault();
+        return;
+    }
+
+    form.dataset.submitting = 'true';
+
+    const submitter = event.submitter || form.querySelector('button[type="submit"], button:not([type])');
+    const buttons = form.querySelectorAll('button[type="submit"], input[type="submit"]');
+
+    buttons.forEach((btn) => {
+        btn.disabled = true;
+        btn.classList.add('opacity-65', 'cursor-not-allowed');
+    });
+
+    if (submitter instanceof HTMLButtonElement) {
+        submitter.dataset.originalHtml = submitter.innerHTML;
+        const loadingText = submitter.dataset.loadingText;
+        if (loadingText) {
+            submitter.innerHTML = `${SPINNER_SVG}<span>${loadingText}</span>`;
+        } else {
+            submitter.innerHTML = `${SPINNER_SVG}${submitter.innerHTML}`;
+        }
+    }
+});
+
+window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) {
+        return;
+    }
+    document.querySelectorAll('form[data-submitting="true"]').forEach((form) => {
+        delete form.dataset.submitting;
+        form.querySelectorAll('button[data-original-html]').forEach((btn) => {
+            btn.innerHTML = btn.dataset.originalHtml;
+            delete btn.dataset.originalHtml;
+        });
+        form.querySelectorAll('button[disabled], input[disabled]').forEach((btn) => {
+            btn.disabled = false;
+            btn.classList.remove('opacity-65', 'cursor-not-allowed');
+        });
+    });
+});
+
 Alpine.store('toast', {
     items: [],
 

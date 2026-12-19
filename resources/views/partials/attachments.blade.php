@@ -25,7 +25,7 @@
             type="file"
             name="file"
             required
-            class="flex-1 text-xs vault-text-secondary file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-[#3B4252] file:text-xs file:font-medium file:bg-[#2B3240] file:text-[#E2E8F0] hover:file:bg-[#343C4D] vault-input rounded-lg p-1"
+            class="flex-1 text-xs vault-text-secondary file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-(--border-btn) file:text-xs file:font-medium file:bg-(--bg-btn) file:text-(--text-primary) hover:file:bg-(--bg-btn-hover) vault-input rounded-lg p-1"
         >
 
         <select

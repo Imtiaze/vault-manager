@@ -85,6 +85,13 @@ html.theme-light {
     border-color: var(--border-subtle);
 }
 
+.vault-glass {
+    background-color: color-mix(in srgb, var(--bg-surface) 96%, transparent);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-color: var(--border-subtle);
+}
+
 .vault-inner {
     background-color: var(--bg-inner);
     border-color: var(--border-subtle);

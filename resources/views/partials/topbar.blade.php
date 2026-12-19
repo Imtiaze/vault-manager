@@ -1,6 +1,6 @@
 <header
     style="padding-top: env(safe-area-inset-top);"
-    class="vault-surface/90 backdrop-blur-md border-b vault-border sticky top-0 z-30"
+    class="vault-glass border-b vault-border sticky top-0 z-30"
 >
     <div class="h-14 md:h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -54,7 +54,7 @@
             <button
                 @click="$store.theme.toggle()"
                 type="button"
-                class="p-2 min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 flex items-center justify-center rounded-lg vault-btn cursor-pointer"
+                class="h-10 w-10 md:h-9 md:w-9 flex items-center justify-center rounded-lg vault-btn cursor-pointer"
                 :title="$store.theme.mode === 'dark' ? 'Switch to Soft Light mode' : 'Switch to Soft Dark mode'"
                 aria-label="Toggle theme"
             >
@@ -70,7 +70,7 @@
                 @csrf
                 <button
                     type="submit"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium vault-btn cursor-pointer"
+                    class="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-medium vault-btn cursor-pointer"
                 >
                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />

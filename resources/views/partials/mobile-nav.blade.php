@@ -3,7 +3,7 @@
     <nav
         aria-label="Mobile Navigation"
         style="padding-bottom: env(safe-area-inset-bottom);"
-        class="fixed bottom-0 inset-x-0 z-40 vault-surface/90 backdrop-blur-md border-t vault-border"
+        class="fixed bottom-0 inset-x-0 z-40 vault-glass border-t vault-border"
     >
         <div class="grid grid-cols-4 h-16">
             {{-- Dashboard --}}
