@@ -126,7 +126,10 @@
                                 {{ $log->subject_type ? class_basename($log->subject_type) . ' #' . $log->subject_id : '—' }}
                             </td>
                             <td class="px-4 py-3 font-mono vault-text-secondary">{{ $log->ip_address ?? '—' }}</td>
-                            <td class="px-4 py-3 vault-text-secondary">{{ $log->created_at?->format('Y-m-d H:i:s') }}</td>
+                            <td class="px-4 py-3 vault-text-secondary">
+                                <div>{{ $log->created_at?->diffForHumans() }}</div>
+                                <div class="text-[11px] vault-text-muted">{{ $log->created_at?->format('M j, Y · g:i A') }}</div>
+                            </td>
                         </tr>
                     @empty
                         <tr>

@@ -9,11 +9,21 @@
 <div
     x-data="{
         open: false,
+        dropUp: false,
         value: @js((string) $value),
         options: @js(collect($options)->map(fn ($label, $key) => ['value' => (string) $key, 'label' => (string) $label])->values()->all()),
         get selectedLabel() {
             const match = this.options.find(o => o.value === String(this.value ?? ''));
             return match ? match.label : @js($placeholder);
+        },
+        toggle() {
+            if (!this.open) {
+                const rect = this.$refs.trigger.getBoundingClientRect();
+                const spaceBelow = window.innerHeight - rect.bottom;
+                const spaceAbove = rect.top;
+                this.dropUp = spaceBelow < 240 && spaceAbove > spaceBelow;
+            }
+            this.open = !this.open;
         },
         choose(val) {
             this.value = val;
@@ -30,8 +40,9 @@
     @endif
 
     <button
+        x-ref="trigger"
         type="button"
-        @click="open = !open"
+        @click="toggle()"
         class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl vault-input text-xs sm:text-sm text-left cursor-pointer min-h-[40px] {{ $triggerClass }}"
         :aria-expanded="open"
     >
@@ -46,12 +57,13 @@
         x-cloak
         @click.outside="open = false"
         x-transition:enter="transition ease-out duration-120"
-        x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
-        x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+        x-transition:enter-start="opacity-0 scale-95"
+        x-transition:enter-end="opacity-100 scale-100"
         x-transition:leave="transition ease-in duration-100"
-        x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-        x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-        class="absolute left-0 right-0 mt-1.5 z-50 vault-surface border vault-border rounded-xl shadow-2xl py-1 max-h-60 overflow-y-auto"
+        x-transition:leave-start="opacity-100 scale-100"
+        x-transition:leave-end="opacity-0 scale-95"
+        :class="dropUp ? 'bottom-full mb-1.5 origin-bottom' : 'top-full mt-1.5 origin-top'"
+        class="absolute left-0 right-0 z-50 vault-surface border vault-border rounded-xl shadow-2xl py-1 max-h-60 overflow-y-auto"
     >
         @if ($placeholder !== '')
             <button
