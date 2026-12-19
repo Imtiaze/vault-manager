@@ -14,7 +14,7 @@ class UiRenderingTest extends TestCase
     public function test_all_authenticated_dark_mode_views_render_with_space_color_and_csrf_meta(): void
     {
         $this->seed();
-        $user = User::where('email', 'admin@vault.local')->firstOrFail();
+        $user = User::where('email', 'ahammedimtiaze78@gmail.com')->firstOrFail();
         $space = Space::where('slug', 'stynero')->firstOrFail();
 
         $this->actingAs($user);

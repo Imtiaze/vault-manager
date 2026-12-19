@@ -43,14 +43,12 @@
 
         <div>
             <label for="password" class="block text-xs font-medium vault-text-secondary mb-1.5">Password</label>
-            <input
+            <x-password-input
                 id="password"
-                type="password"
                 name="password"
                 required
-                class="w-full px-3.5 py-2.5 rounded-xl vault-input text-sm transition"
                 placeholder="••••••••••••"
-            >
+            />
         </div>
 
         <label class="flex items-center gap-2 text-xs vault-text-secondary cursor-pointer select-none">

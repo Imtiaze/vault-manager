@@ -87,10 +87,19 @@
     </nav>
 
     {{-- User Footer --}}
-    <div class="p-3 border-t vault-border text-xs flex items-center justify-between">
-        <div class="truncate">
+    <div class="p-3 border-t vault-border text-xs flex items-center justify-between gap-2">
+        <div class="min-w-0">
             <div class="font-medium vault-text truncate">{{ auth()->user()?->name }}</div>
             <div class="vault-text-muted truncate">{{ auth()->user()?->email }}</div>
         </div>
+        <a
+            href="{{ route('account.password.edit') }}"
+            title="Change Password"
+            class="p-1.5 rounded-lg vault-btn shrink-0"
+        >
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+            </svg>
+        </a>
     </div>
 </aside>

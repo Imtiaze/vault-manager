@@ -265,7 +265,7 @@
                     </div>
                     <div>
                         <label class="block text-xs font-medium vault-text-secondary mb-1">Password</label>
-                        <input type="password" name="password" x-model="form.password" class="w-full px-3 py-2 rounded-xl vault-input text-sm font-mono">
+                        <x-password-input name="password" x-model="form.password" class="px-3 py-2 font-mono" />
                         <p x-show="isEdit" class="mt-1 text-[11px] vault-text-muted">Leave password blank to keep existing.</p>
                     </div>
                 </div>

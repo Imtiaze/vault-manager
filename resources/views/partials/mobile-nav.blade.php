@@ -112,6 +112,14 @@
             </div>
 
             <div class="space-y-2.5">
+                <a
+                    href="{{ route('account.password.edit') }}"
+                    class="w-full flex items-center justify-between px-4 min-h-[48px] rounded-xl vault-btn text-sm font-medium"
+                >
+                    <span>Change Password</span>
+                    <span class="text-xs vault-text-secondary">&rarr;</span>
+                </a>
+
                 <button
                     @click="$store.theme.toggle()"
                     type="button"

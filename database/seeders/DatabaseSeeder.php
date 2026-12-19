@@ -18,7 +18,7 @@ class DatabaseSeeder extends Seeder
         // User::factory(10)->create();
 
         User::firstOrCreate(
-            ['email' => 'admin@vault.local'],
+            ['email' => 'ahammedimtiaze78@gmail.com'],
             [
                 'name' => 'Vault Admin',
                 'password' => 'password',

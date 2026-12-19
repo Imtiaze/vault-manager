@@ -64,4 +64,37 @@ class AuthTest extends TestCase
         $response->assertSessionHasErrors('email');
         $this->assertGuest();
     }
+
+    public function test_authenticated_user_can_change_password(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'ahammedimtiaze78@gmail.com',
+            'password' => 'old-password-123',
+        ]);
+
+        $this->actingAs($user);
+
+        $this->get('/account/password')->assertOk();
+
+        // Wrong current password fails
+        $this->put('/account/password', [
+            'current_password' => 'wrong-current',
+            'password' => 'new-password-456',
+            'password_confirmation' => 'new-password-456',
+        ])->assertSessionHasErrors('current_password');
+
+        // Valid update succeeds
+        $this->put('/account/password', [
+            'current_password' => 'old-password-123',
+            'password' => 'new-password-456',
+            'password_confirmation' => 'new-password-456',
+        ])->assertSessionHasNoErrors();
+
+        $this->post('/logout');
+
+        $this->post('/login', [
+            'email' => 'ahammedimtiaze78@gmail.com',
+            'password' => 'new-password-456',
+        ])->assertRedirect('/');
+    }
 }

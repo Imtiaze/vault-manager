@@ -31,7 +31,7 @@ class VaultFoundationTest extends TestCase
         $this->seed();
 
         $this->assertDatabaseCount('spaces', 5);
-        $this->assertDatabaseHas('users', ['email' => 'admin@vault.local']);
+        $this->assertDatabaseHas('users', ['email' => 'ahammedimtiaze78@gmail.com']);
 
         $stynero = Space::where('slug', 'stynero')->firstOrFail();
         $this->assertTrue($stynero->is_active);
