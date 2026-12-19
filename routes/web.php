@@ -1,7 +1,64 @@
 <?php
 
+use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\AttachmentController;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\CredentialController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EntryController;
+use App\Http\Controllers\PartnerController;
+use App\Http\Controllers\SpaceController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::middleware('guest')->group(function (): void {
+    Route::get('/login', [LoginController::class, 'create'])->name('login');
+    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+});
+
+Route::middleware('auth')->group(function (): void {
+    Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Spaces (slug-bound)
+    Route::get('/spaces', [SpaceController::class, 'index'])->name('spaces.index');
+    Route::post('/spaces', [SpaceController::class, 'store'])->name('spaces.store');
+    Route::get('/spaces/{space:slug}', [SpaceController::class, 'show'])->name('spaces.show');
+    Route::match(['put', 'patch'], '/spaces/{space:slug}', [SpaceController::class, 'update'])->name('spaces.update');
+    Route::delete('/spaces/{space:slug}', [SpaceController::class, 'destroy'])->name('spaces.destroy');
+    Route::patch('/spaces/{space:slug}/toggle-active', [SpaceController::class, 'toggleActive'])->name('spaces.toggle-active');
+
+    // Space-scoped modules with automatic child-to-space binding verification
+    Route::scopeBindings()->group(function (): void {
+        // Partners
+        Route::get('/spaces/{space:slug}/partners', [PartnerController::class, 'index'])->name('spaces.partners.index');
+        Route::post('/spaces/{space:slug}/partners', [PartnerController::class, 'store'])->name('spaces.partners.store');
+        Route::match(['put', 'patch'], '/spaces/{space:slug}/partners/{partner}', [PartnerController::class, 'update'])->name('spaces.partners.update');
+        Route::delete('/spaces/{space:slug}/partners/{partner}', [PartnerController::class, 'destroy'])->name('spaces.partners.destroy');
+
+        // Entries
+        Route::get('/spaces/{space:slug}/entries', [EntryController::class, 'index'])->name('spaces.entries.index');
+        Route::post('/spaces/{space:slug}/entries', [EntryController::class, 'store'])->name('spaces.entries.store');
+        Route::match(['put', 'patch'], '/spaces/{space:slug}/entries/{entry}', [EntryController::class, 'update'])->name('spaces.entries.update');
+        Route::delete('/spaces/{space:slug}/entries/{entry}', [EntryController::class, 'destroy'])->name('spaces.entries.destroy');
+
+        // Credentials
+        Route::get('/spaces/{space:slug}/credentials', [CredentialController::class, 'index'])->name('spaces.credentials.index');
+        Route::post('/spaces/{space:slug}/credentials', [CredentialController::class, 'store'])->name('spaces.credentials.store');
+        Route::match(['put', 'patch'], '/spaces/{space:slug}/credentials/{credential}', [CredentialController::class, 'update'])->name('spaces.credentials.update');
+        Route::delete('/spaces/{space:slug}/credentials/{credential}', [CredentialController::class, 'destroy'])->name('spaces.credentials.destroy');
+    });
+
+    // Audited sensitive reveal/copy endpoints
+    Route::post('/partners/{partner}/reveal-nid', [PartnerController::class, 'revealNid'])->name('partners.reveal-nid');
+    Route::post('/credentials/{credential}/reveal', [CredentialController::class, 'reveal'])->name('credentials.reveal');
+    Route::post('/credentials/{credential}/copy', [CredentialController::class, 'copy'])->name('credentials.copy');
+
+    // Polymorphic attachments & authenticated private streaming
+    Route::post('/attachments', [AttachmentController::class, 'store'])->name('attachments.store');
+    Route::get('/attachments/{attachment}/download', [AttachmentController::class, 'download'])->name('attachments.download');
+    Route::delete('/attachments/{attachment}', [AttachmentController::class, 'destroy'])->name('attachments.destroy');
+
+    // Activity logs
+    Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
 });

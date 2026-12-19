@@ -3,7 +3,11 @@
 namespace App\Providers;
 
 use App\Contracts\Storage\FileStorageInterface;
+use App\Models\Entry;
+use App\Models\Partner;
+use App\Models\Space;
 use App\Services\Storage\FileStorageService;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -23,6 +27,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Relation::morphMap([
+            'space' => Space::class,
+            'partner' => Partner::class,
+            'entry' => Entry::class,
+        ]);
     }
 }
