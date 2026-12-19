@@ -28,17 +28,19 @@
             class="flex-1 text-xs vault-text-secondary file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-(--border-btn) file:text-xs file:font-medium file:bg-(--bg-btn) file:text-(--text-primary) hover:file:bg-(--bg-btn-hover) vault-input rounded-lg p-1"
         >
 
-        <select
-            name="category"
-            class="vault-input rounded-lg px-3 py-2 text-xs"
-        >
-            <option value="">Category (optional)</option>
-            <option value="certificate">Certificate</option>
-            <option value="nid">NID / ID</option>
-            <option value="pdf">PDF Document</option>
-            <option value="assignment">Assignment</option>
-            <option value="other">Other</option>
-        </select>
+        <div class="sm:w-44">
+            <x-select
+                name="category"
+                placeholder="Category (optional)"
+                :options="[
+                    'certificate' => 'Certificate',
+                    'nid' => 'NID / ID',
+                    'pdf' => 'PDF Document',
+                    'assignment' => 'Assignment',
+                    'other' => 'Other',
+                ]"
+            />
+        </div>
 
         <button
             type="submit"

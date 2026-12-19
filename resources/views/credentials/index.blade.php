@@ -229,22 +229,23 @@
                     </div>
                     <div>
                         <label class="block text-xs font-medium vault-text-secondary mb-1">Type</label>
-                        <select name="credential_type" x-model="form.credential_type" class="w-full px-3 py-2 rounded-xl vault-input text-sm">
-                            @foreach (\App\Enums\CredentialType::cases() as $credType)
-                                <option value="{{ $credType->value }}">{{ $credType->label() }}</option>
-                            @endforeach
-                        </select>
+                        <x-select
+                            name="credential_type"
+                            x-model="form.credential_type"
+                            placeholder=""
+                            :options="collect(\App\Enums\CredentialType::cases())->mapWithKeys(fn ($t) => [$t->value => $t->label()])->all()"
+                        />
                     </div>
                 </div>
 
                 <div>
                     <label class="block text-xs font-medium vault-text-secondary mb-1">Linked Entry (optional)</label>
-                    <select name="entry_id" x-model="form.entry_id" class="w-full px-3 py-2 rounded-xl vault-input text-sm">
-                        <option value="">— Space-level credential —</option>
-                        @foreach ($entries as $entryOption)
-                            <option value="{{ $entryOption->id }}">{{ $entryOption->title }} ({{ $entryOption->type->label() }})</option>
-                        @endforeach
-                    </select>
+                    <x-select
+                        name="entry_id"
+                        x-model="form.entry_id"
+                        placeholder="— Space-level credential —"
+                        :options="$entries->mapWithKeys(fn ($e) => [$e->id => $e->title . ' (' . $e->type->label() . ')'])->all()"
+                    />
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -12,21 +12,25 @@
         </div>
 
         <form method="GET" action="{{ route('activity-logs.index') }}" class="flex flex-wrap items-center gap-2">
-            <select name="space_id" class="vault-input rounded-xl px-3 py-2 text-xs min-h-[44px] md:min-h-0">
-                <option value="">All Spaces</option>
-                @foreach ($spaces as $sp)
-                    <option value="{{ $sp->id }}" @selected(request('space_id') == $sp->id)>{{ $sp->name }}</option>
-                @endforeach
-            </select>
+            <div class="w-40">
+                <x-select
+                    name="space_id"
+                    placeholder="All Spaces"
+                    :value="request('space_id', '')"
+                    :options="$spaces->pluck('name', 'id')->all()"
+                />
+            </div>
 
-            <select name="action" class="vault-input rounded-xl px-3 py-2 text-xs min-h-[44px] md:min-h-0">
-                <option value="">All Actions</option>
-                @foreach ($actions as $act)
-                    <option value="{{ $act->value }}" @selected(request('action') === $act->value)>{{ $act->value }}</option>
-                @endforeach
-            </select>
+            <div class="w-44">
+                <x-select
+                    name="action"
+                    placeholder="All Actions"
+                    :value="request('action', '')"
+                    :options="collect($actions)->mapWithKeys(fn ($act) => [$act->value => $act->value])->all()"
+                />
+            </div>
 
-            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium vault-btn cursor-pointer min-h-[44px] md:min-h-0">Filter</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium vault-btn cursor-pointer min-h-[40px]">Filter</button>
         </form>
     </div>
 

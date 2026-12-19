@@ -167,11 +167,12 @@
                     </div>
                     <div>
                         <label class="block text-xs font-medium vault-text-secondary mb-1">Type</label>
-                        <select name="type" x-model="form.type" class="w-full px-3 py-2 rounded-xl vault-input text-sm">
-                            @foreach (\App\Enums\EntryType::cases() as $entryType)
-                                <option value="{{ $entryType->value }}">{{ $entryType->label() }}</option>
-                            @endforeach
-                        </select>
+                        <x-select
+                            name="type"
+                            x-model="form.type"
+                            placeholder=""
+                            :options="collect(\App\Enums\EntryType::cases())->mapWithKeys(fn ($t) => [$t->value => $t->label()])->all()"
+                        />
                     </div>
                 </div>
 
