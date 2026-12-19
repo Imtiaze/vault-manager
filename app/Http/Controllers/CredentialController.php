@@ -33,7 +33,9 @@ class CredentialController extends Controller
             return response()->json(['credentials' => $credentials]);
         }
 
-        return view('credentials.index', compact('space', 'credentials', 'type'));
+        $entries = $space->entries()->orderBy('title')->get(['id', 'title', 'type']);
+
+        return view('credentials.index', compact('space', 'credentials', 'type', 'entries'));
     }
 
     public function store(StoreCredentialRequest $request, Space $space): RedirectResponse|JsonResponse

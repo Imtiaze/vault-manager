@@ -52,6 +52,7 @@ class SpaceController extends Controller
     public function show(Request $request, Space $space): View|JsonResponse
     {
         $space->loadCount(['partners', 'entries', 'credentials', 'attachments']);
+        $space->load(['attachments' => fn ($q) => $q->latest()]);
 
         if ($request->expectsJson()) {
             return response()->json(['space' => $space]);

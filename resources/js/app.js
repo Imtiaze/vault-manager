@@ -1,1 +1,283 @@
-//
+import Alpine from 'alpinejs';
+
+window.Alpine = Alpine;
+
+function getCsrfToken() {
+    return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+}
+
+async function vaultFetch(url, options = {}) {
+    const response = await fetch(url, {
+        method: options.method ?? 'POST',
+        headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': getCsrfToken(),
+            ...(options.headers ?? {}),
+        },
+        body: options.body ? JSON.stringify(options.body) : undefined,
+    });
+
+    if (!response.ok) {
+        let message = 'Request failed.';
+        try {
+            const data = await response.json();
+            message = data.message ?? message;
+        } catch (_) {}
+        throw new Error(message);
+    }
+
+    return response.json();
+}
+
+async function copyTextToClipboard(text) {
+    if (text === null || text === undefined || text === '') {
+        return false;
+    }
+
+    const stringValue = typeof text === 'object' ? JSON.stringify(text, null, 2) : String(text);
+
+    if (navigator.clipboard && window.isSecureContext) {
+        try {
+            await navigator.clipboard.writeText(stringValue);
+            return true;
+        } catch (_) {
+            // Fall through to textarea fallback
+        }
+    }
+
+    const textarea = document.createElement('textarea');
+    textarea.value = stringValue;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.top = '-9999px';
+    textarea.style.left = '-9999px';
+    document.body.appendChild(textarea);
+    textarea.select();
+
+    let copied = false;
+    try {
+        copied = document.execCommand('copy');
+    } finally {
+        document.body.removeChild(textarea);
+    }
+
+    return copied;
+}
+
+Alpine.store('toast', {
+    items: [],
+
+    show(message, type = 'success') {
+        const id = Date.now() + Math.random();
+        this.items.push({ id, message, type });
+        setTimeout(() => {
+            this.dismiss(id);
+        }, 3500);
+    },
+
+    dismiss(id) {
+        this.items = this.items.filter((item) => item.id !== id);
+    },
+});
+
+Alpine.data('credentialCard', (revealUrl, copyUrl) => ({
+    revealed: false,
+    loading: false,
+    countdown: 0,
+    timerId: null,
+    secrets: {
+        username: null,
+        password: null,
+        extra_data: null,
+    },
+
+    async reveal() {
+        if (this.revealed) {
+            this.mask();
+            return;
+        }
+
+        this.loading = true;
+        try {
+            const data = await vaultFetch(revealUrl);
+            this.secrets = {
+                username: data.username ?? '',
+                password: data.password ?? '',
+                extra_data: data.extra_data ?? null,
+            };
+            this.revealed = true;
+            this.startCountdown();
+        } catch (err) {
+            Alpine.store('toast').show(err.message || 'Failed to reveal credential.', 'error');
+        } finally {
+            this.loading = false;
+        }
+    },
+
+    async copy(field, label = 'Value') {
+        try {
+            const data = await vaultFetch(copyUrl, { body: { field } });
+            const value = data.value ?? data[field];
+
+            if (value === null || value === undefined || value === '') {
+                Alpine.store('toast').show(`${label} is empty.`, 'info');
+                return;
+            }
+
+            const ok = await copyTextToClipboard(value);
+            if (ok) {
+                Alpine.store('toast').show(`${label} copied!`, 'success');
+            } else {
+                Alpine.store('toast').show('Clipboard copy failed.', 'error');
+            }
+        } catch (err) {
+            Alpine.store('toast').show(err.message || 'Failed to copy.', 'error');
+        }
+    },
+
+    startCountdown() {
+        this.stopCountdown();
+        this.countdown = 30;
+        this.timerId = setInterval(() => {
+            this.countdown -= 1;
+            if (this.countdown <= 0) {
+                this.mask();
+            }
+        }, 1000);
+    },
+
+    stopCountdown() {
+        if (this.timerId) {
+            clearInterval(this.timerId);
+            this.timerId = null;
+        }
+    },
+
+    mask() {
+        this.stopCountdown();
+        this.revealed = false;
+        this.countdown = 0;
+        this.secrets = { username: null, password: null, extra_data: null };
+    },
+}));
+
+Alpine.data('partnerNid', (revealUrl) => ({
+    revealed: false,
+    loading: false,
+    nid: null,
+    countdown: 0,
+    timerId: null,
+
+    async reveal() {
+        if (this.revealed) {
+            this.hide();
+            return;
+        }
+
+        this.loading = true;
+        try {
+            const data = await vaultFetch(revealUrl);
+            this.nid = data.nid_or_voter_id || 'Not provided';
+            this.revealed = true;
+            this.startCountdown();
+        } catch (err) {
+            Alpine.store('toast').show(err.message || 'Failed to reveal NID.', 'error');
+        } finally {
+            this.loading = false;
+        }
+    },
+
+    startCountdown() {
+        this.stopCountdown();
+        this.countdown = 30;
+        this.timerId = setInterval(() => {
+            this.countdown -= 1;
+            if (this.countdown <= 0) {
+                this.hide();
+            }
+        }, 1000);
+    },
+
+    stopCountdown() {
+        if (this.timerId) {
+            clearInterval(this.timerId);
+            this.timerId = null;
+        }
+    },
+
+    hide() {
+        this.stopCountdown();
+        this.revealed = false;
+        this.nid = null;
+        this.countdown = 0;
+    },
+}));
+
+Alpine.data('entryModal', () => ({
+    open: false,
+    isEdit: false,
+    actionUrl: '',
+    form: {
+        title: '',
+        type: 'project',
+        url: '',
+        notes: '',
+        course: {
+            platform: '',
+            category: '',
+            syllabus: '',
+            progress: 0,
+        },
+        customMeta: [],
+    },
+
+    openCreate(storeUrl, defaultType = 'project') {
+        this.isEdit = false;
+        this.actionUrl = storeUrl;
+        this.form = {
+            title: '',
+            type: defaultType || 'project',
+            url: '',
+            notes: '',
+            course: { platform: '', category: '', syllabus: '', progress: 0 },
+            customMeta: [],
+        };
+        this.open = true;
+    },
+
+    openEdit(updateUrl, entry) {
+        this.isEdit = true;
+        this.actionUrl = updateUrl;
+        const meta = entry.metadata ?? {};
+        const courseKeys = ['platform', 'category', 'syllabus', 'progress'];
+        const customMeta = Object.entries(meta)
+            .filter(([key]) => entry.type !== 'course' || !courseKeys.includes(key))
+            .map(([key, value]) => ({ key, value: typeof value === 'object' ? JSON.stringify(value) : String(value ?? '') }));
+
+        this.form = {
+            title: entry.title ?? '',
+            type: entry.type ?? 'project',
+            url: entry.url ?? '',
+            notes: entry.notes ?? '',
+            course: {
+                platform: meta.platform ?? '',
+                category: meta.category ?? '',
+                syllabus: meta.syllabus ?? '',
+                progress: Number(meta.progress ?? 0),
+            },
+            customMeta,
+        };
+        this.open = true;
+    },
+
+    addMetaRow() {
+        this.form.customMeta.push({ key: '', value: '' });
+    },
+
+    removeMetaRow(index) {
+        this.form.customMeta.splice(index, 1);
+    },
+}));
+
+Alpine.start();

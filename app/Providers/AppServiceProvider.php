@@ -8,6 +8,7 @@ use App\Models\Partner;
 use App\Models\Space;
 use App\Services\Storage\FileStorageService;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -32,5 +33,12 @@ class AppServiceProvider extends ServiceProvider
             'partner' => Partner::class,
             'entry' => Entry::class,
         ]);
+
+        View::composer('partials.sidebar', function ($view): void {
+            $view->with(
+                'sidebarSpaces',
+                Space::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'slug', 'color_code', 'icon'])
+            );
+        });
     }
 }
