@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
+use App\Models\BankAccount;
+use App\Models\Entry;
 use App\Models\Space;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,7 +17,20 @@ class DashboardController extends Controller
         $spaces = Space::query()
             ->withCount(['partners', 'entries', 'credentials'])
             ->orderByDesc('is_active')
+            ->orderBy('sort_order')
             ->orderBy('name')
+            ->get();
+
+        $pinnedEntries = Entry::query()
+            ->with('space:id,name,slug,color_code')
+            ->where('is_pinned', true)
+            ->latest()
+            ->get();
+
+        $pinnedBankAccounts = BankAccount::query()
+            ->with('space:id,name,slug,color_code')
+            ->where('is_pinned', true)
+            ->orderBy('institution_name')
             ->get();
 
         $recentLogs = ActivityLog::query()
@@ -27,10 +42,12 @@ class DashboardController extends Controller
         if ($request->expectsJson()) {
             return response()->json([
                 'spaces' => $spaces,
+                'pinned_entries' => $pinnedEntries,
+                'pinned_bank_accounts' => $pinnedBankAccounts,
                 'recent_logs' => $recentLogs,
             ]);
         }
 
-        return view('dashboard', compact('spaces', 'recentLogs'));
+        return view('dashboard', compact('spaces', 'pinnedEntries', 'pinnedBankAccounts', 'recentLogs'));
     }
 }

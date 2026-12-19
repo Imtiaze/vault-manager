@@ -18,9 +18,14 @@ class StoreEntryRequest extends FormRequest
      */
     public function rules(): array
     {
+        $space = $this->route('space');
+        $allowed = $space
+            ? array_keys($space->allEntryTypeOptions())
+            : array_map(fn (EntryType $t) => $t->value, EntryType::cases());
+
         return [
             'title' => ['required', 'string', 'max:255'],
-            'type' => ['required', Rule::enum(EntryType::class)],
+            'type' => ['required', 'string', 'max:50', Rule::in($allowed)],
             'url' => ['nullable', 'url', 'max:2048'],
             'metadata' => ['nullable', 'array'],
             'notes' => ['nullable', 'string', 'max:10000'],

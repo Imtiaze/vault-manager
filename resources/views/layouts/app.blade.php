@@ -43,6 +43,7 @@
     </div>
 
     @include('partials.mobile-nav')
+    @include('partials.search-modal')
     @include('partials.toast')
 </body>
 </html>

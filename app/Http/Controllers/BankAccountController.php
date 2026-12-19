@@ -84,6 +84,14 @@ class BankAccountController extends Controller
         return back()->with('status', 'Bank account removed.');
     }
 
+    public function togglePin(Space $space, BankAccount $bankAccount): RedirectResponse
+    {
+        $bankAccount->update(['is_pinned' => ! $bankAccount->is_pinned]);
+        $this->logger->log(ActivityAction::Updated, $bankAccount, spaceId: $space->id);
+
+        return back()->with('status', $bankAccount->is_pinned ? 'Pinned to Dashboard.' : 'Unpinned from Dashboard.');
+    }
+
     public function reveal(BankAccount $bankAccount): JsonResponse
     {
         $this->logger->log(ActivityAction::ViewedCredential, $bankAccount, spaceId: $bankAccount->space_id);

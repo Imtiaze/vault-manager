@@ -279,21 +279,30 @@
                         @endif
                     </div>
 
-                    <div class="pt-3 border-t vault-border flex items-center justify-end gap-2 text-xs">
-                        <button
-                            @click="openEdit('{{ route('spaces.bank-accounts.update', [$space, $account]) }}', @js($account))"
-                            type="button"
-                            class="px-2.5 py-1 rounded-lg vault-btn cursor-pointer"
-                        >
-                            Edit
-                        </button>
-                        <form method="POST" action="{{ route('spaces.bank-accounts.destroy', [$space, $account]) }}" onsubmit="return confirm('Delete this bank account?')">
+                    <div class="pt-3 border-t vault-border flex items-center justify-between gap-2 text-xs">
+                        <form method="POST" action="{{ route('spaces.bank-accounts.toggle-pin', [$space, $account]) }}">
                             @csrf
-                            @method('DELETE')
-                            <button type="submit" class="px-2.5 py-1 rounded-lg text-rose-400 hover:bg-rose-500/10 transition cursor-pointer">
-                                Delete
+                            @method('PATCH')
+                            <button type="submit" class="px-2.5 py-1 rounded-lg border vault-border transition cursor-pointer {{ $account->is_pinned ? 'bg-indigo-500/15 border-indigo-500/40 text-indigo-300' : 'vault-text-muted hover:vault-text' }}">
+                                {{ $account->is_pinned ? 'Pinned' : 'Pin' }}
                             </button>
                         </form>
+                        <div class="flex items-center gap-2">
+                            <button
+                                @click="openEdit('{{ route('spaces.bank-accounts.update', [$space, $account]) }}', @js($account))"
+                                type="button"
+                                class="px-2.5 py-1 rounded-lg vault-btn cursor-pointer"
+                            >
+                                Edit
+                            </button>
+                            <form method="POST" action="{{ route('spaces.bank-accounts.destroy', [$space, $account]) }}" onsubmit="return confirm('Delete this bank account?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="px-2.5 py-1 rounded-lg text-rose-400 hover:bg-rose-500/10 transition cursor-pointer">
+                                    Delete
+                                </button>
+                            </form>
+                        </div>
                     </div>
                 </div>
             @endforeach

@@ -9,6 +9,7 @@ use App\Http\Controllers\CredentialController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EntryController;
 use App\Http\Controllers\PartnerController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SpaceController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,6 +24,7 @@ Route::middleware('auth')->group(function (): void {
     Route::put('/account/password', [PasswordController::class, 'update'])->name('account.password.update');
 
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/search', SearchController::class)->name('search');
 
     // Spaces (slug-bound)
     Route::get('/spaces', [SpaceController::class, 'index'])->name('spaces.index');
@@ -47,6 +49,7 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/spaces/{space:slug}/entries/{entry}/attach-credential', [EntryController::class, 'attachCredential'])->name('spaces.entries.attach-credential');
         Route::delete('/spaces/{space:slug}/entries/{entry}/detach-credential/{credential}', [EntryController::class, 'detachCredential'])->name('spaces.entries.detach-credential');
         Route::match(['put', 'patch'], '/spaces/{space:slug}/entries/{entry}', [EntryController::class, 'update'])->name('spaces.entries.update');
+        Route::patch('/spaces/{space:slug}/entries/{entry}/toggle-pin', [EntryController::class, 'togglePin'])->name('spaces.entries.toggle-pin');
         Route::delete('/spaces/{space:slug}/entries/{entry}', [EntryController::class, 'destroy'])->name('spaces.entries.destroy');
 
         // Credentials
@@ -59,6 +62,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/spaces/{space:slug}/bank-accounts', [BankAccountController::class, 'index'])->name('spaces.bank-accounts.index');
         Route::post('/spaces/{space:slug}/bank-accounts', [BankAccountController::class, 'store'])->name('spaces.bank-accounts.store');
         Route::match(['put', 'patch'], '/spaces/{space:slug}/bank-accounts/{bankAccount}', [BankAccountController::class, 'update'])->name('spaces.bank-accounts.update');
+        Route::patch('/spaces/{space:slug}/bank-accounts/{bankAccount}/toggle-pin', [BankAccountController::class, 'togglePin'])->name('spaces.bank-accounts.toggle-pin');
         Route::delete('/spaces/{space:slug}/bank-accounts/{bankAccount}', [BankAccountController::class, 'destroy'])->name('spaces.bank-accounts.destroy');
     });
 
@@ -70,7 +74,9 @@ Route::middleware('auth')->group(function (): void {
 
     // Polymorphic attachments & authenticated private streaming
     Route::post('/attachments', [AttachmentController::class, 'store'])->name('attachments.store');
+    Route::get('/attachments/{attachment}/view', [AttachmentController::class, 'view'])->name('attachments.view');
     Route::get('/attachments/{attachment}/download', [AttachmentController::class, 'download'])->name('attachments.download');
+    Route::match(['put', 'patch'], '/attachments/{attachment}', [AttachmentController::class, 'update'])->name('attachments.update');
     Route::delete('/attachments/{attachment}', [AttachmentController::class, 'destroy'])->name('attachments.destroy');
 
     // Activity logs

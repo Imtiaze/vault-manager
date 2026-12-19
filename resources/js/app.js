@@ -371,10 +371,11 @@ Alpine.data('bankAccountCard', (revealUrl) => ({
     },
 }));
 
-Alpine.data('entryModal', () => ({
+Alpine.data('entryModal', (templates = {}) => ({
     open: false,
     isEdit: false,
     actionUrl: '',
+    templates,
     form: {
         title: '',
         type: 'project',
@@ -389,16 +390,35 @@ Alpine.data('entryModal', () => ({
         customMeta: [],
     },
 
+    init() {
+        this.$watch('form.type', (newType) => {
+            if (!this.isEdit && this.open) {
+                this.applyTemplate(newType);
+            }
+        });
+    },
+
+    applyTemplate(typeSlug) {
+        const hasValues = this.form.customMeta.some((r) => (r.value ?? '').trim() !== '');
+        if (hasValues) {
+            return;
+        }
+        const preset = this.templates[typeSlug] ?? [];
+        this.form.customMeta = preset.map((key) => ({ key, value: '' }));
+    },
+
     openCreate(storeUrl, defaultType = 'project') {
         this.isEdit = false;
         this.actionUrl = storeUrl;
+        const resolvedType = defaultType || 'project';
+        const preset = this.templates[resolvedType] ?? [];
         this.form = {
             title: '',
-            type: defaultType || 'project',
+            type: resolvedType,
             url: '',
             notes: '',
             course: { platform: '', category: '', syllabus: '', progress: 0 },
-            customMeta: [],
+            customMeta: preset.map((key) => ({ key, value: '' })),
         };
         this.open = true;
     },
@@ -434,6 +454,94 @@ Alpine.data('entryModal', () => ({
 
     removeMetaRow(index) {
         this.form.customMeta.splice(index, 1);
+    },
+}));
+
+window.vaultCopy = async (value, label = 'Value') => {
+    if (value === null || value === undefined || value === '') {
+        Alpine.store('toast').show(`${label} is empty.`, 'info');
+        return;
+    }
+    const ok = await copyTextToClipboard(value);
+    Alpine.store('toast').show(ok ? `${label} copied!` : 'Clipboard copy failed.', ok ? 'success' : 'error');
+};
+
+Alpine.store('search', {
+    open: false,
+    show() {
+        this.open = true;
+    },
+    hide() {
+        this.open = false;
+    },
+});
+
+Alpine.data('searchPalette', () => ({
+    query: '',
+    spaceId: '',
+    loading: false,
+    debounceId: null,
+    results: {
+        entries: [],
+        bank_accounts: [],
+        credentials: [],
+        partners: [],
+    },
+
+    init() {
+        this.$watch('$store.search.open', (val) => {
+            if (val) {
+                this.$nextTick(() => this.$refs.searchInput?.focus());
+            }
+        });
+    },
+
+    selectSpace(id) {
+        this.spaceId = String(id ?? '');
+        this.runSearch();
+    },
+
+    onInput() {
+        clearTimeout(this.debounceId);
+        const q = this.query.trim();
+        if (q.length < 2) {
+            this.results = { entries: [], bank_accounts: [], credentials: [], partners: [] };
+            return;
+        }
+        this.loading = true;
+        this.debounceId = setTimeout(() => this.runSearch(), 180);
+    },
+
+    async runSearch() {
+        const q = this.query.trim();
+        if (q.length < 2) {
+            this.loading = false;
+            return;
+        }
+        this.loading = true;
+        try {
+            const params = new URLSearchParams({ q });
+            if (this.spaceId) {
+                params.set('space_id', this.spaceId);
+            }
+            const res = await fetch(`/search?${params.toString()}`, {
+                headers: { 'Accept': 'application/json' },
+            });
+            if (res.ok) {
+                this.results = await res.json();
+            }
+        } finally {
+            this.loading = false;
+        }
+    },
+
+    get hasResults() {
+        return (
+            this.results.entries.length > 0 ||
+            this.results.bank_accounts.length > 0 ||
+            this.results.credentials.length > 0 ||
+            this.results.partners.length > 0
+        );
     },
 }));
 

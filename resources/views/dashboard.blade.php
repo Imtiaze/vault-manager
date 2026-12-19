@@ -14,6 +14,64 @@
 
 @section('content')
 <div class="space-y-8">
+    {{-- Pinned Quick Access --}}
+    @if ($pinnedEntries->isNotEmpty() || $pinnedBankAccounts->isNotEmpty())
+        <section class="space-y-3">
+            <div class="flex items-center justify-between">
+                <h2 class="text-sm font-semibold vault-text">Pinned Quick Access</h2>
+                <span class="text-[11px] vault-text-muted">Click any field to copy</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                @foreach ($pinnedBankAccounts as $acc)
+                    <div style="--space-color: {{ $acc->space?->color_code ?? '#6366F1' }}" class="vault-surface border vault-border rounded-xl p-4 space-accent-top flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ $acc->space?->color_code ?? '#6366F1' }}"></span>
+                                <a href="{{ route('spaces.bank-accounts.index', $acc->space) }}" class="text-xs font-semibold vault-text hover:underline truncate">{{ $acc->institution_name }}</a>
+                                <span class="text-[10px] vault-text-muted">{{ $acc->space?->name }}</span>
+                            </div>
+                            <div class="mt-1 text-sm font-mono font-semibold vault-text truncate">{{ $acc->account_number }}</div>
+                        </div>
+                        <button type="button" onclick="window.vaultCopy(@js($acc->account_number), @js($acc->institution_name . ' Account'))" class="px-2.5 py-1 rounded-lg vault-btn text-xs cursor-pointer shrink-0">Copy</button>
+                    </div>
+                @endforeach
+
+                @foreach ($pinnedEntries as $pEntry)
+                    @php
+                        $pMeta = collect($pEntry->metadata ?? [])->except(['progress', 'syllabus']);
+                    @endphp
+                    <div style="--space-color: {{ $pEntry->space?->color_code ?? '#6366F1' }}" class="vault-surface border vault-border rounded-xl p-4 space-accent-top space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ $pEntry->space?->color_code ?? '#6366F1' }}"></span>
+                                <a href="{{ route('spaces.entries.show', [$pEntry->space, $pEntry]) }}" class="text-xs font-semibold vault-text hover:underline truncate">{{ $pEntry->title }}</a>
+                            </div>
+                            <span class="text-[10px] vault-text-muted shrink-0">{{ $pEntry->space?->name }}</span>
+                        </div>
+                        @if ($pEntry->url)
+                            <div class="flex items-center justify-between gap-2 text-[11px]">
+                                <a href="{{ $pEntry->url }}" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:underline truncate">{{ $pEntry->url }} &#8599;</a>
+                                <button type="button" onclick="window.vaultCopy(@js($pEntry->url), 'URL')" class="vault-text-muted hover:vault-text cursor-pointer shrink-0">Copy</button>
+                            </div>
+                        @endif
+                        @if ($pMeta->isNotEmpty())
+                            <div class="flex flex-wrap gap-1.5">
+                                @foreach ($pMeta as $mk => $mv)
+                                    @php $mStr = is_array($mv) ? json_encode($mv) : (string) $mv; @endphp
+                                    <button type="button" onclick="window.vaultCopy(@js($mStr), @js(str_replace('_', ' ', $mk)))" class="px-2 py-0.5 rounded vault-inner border vault-border text-[11px] cursor-pointer">
+                                        <span class="vault-text-muted">{{ str_replace('_', ' ', $mk) }}:</span>
+                                        <span class="vault-text font-medium">{{ $mStr }}</span>
+                                    </button>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     {{-- Spaces Grid --}}
     <section>
         <div class="flex items-center justify-between mb-4">

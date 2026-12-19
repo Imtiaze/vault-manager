@@ -124,9 +124,17 @@ class CredentialAndAttachmentTest extends TestCase
         $attachment = Attachment::firstOrFail();
         Storage::disk('local')->assertExists($attachment->path);
 
-        // Authenticated download works
-        $downloadResponse = $this->get("/attachments/{$attachment->id}/download");
-        $downloadResponse->assertOk();
+        // Authenticated download & inline view work
+        $this->get("/attachments/{$attachment->id}/view")->assertOk();
+        $this->get("/attachments/{$attachment->id}/download")->assertOk();
+
+        // Update attachment name and category
+        $this->putJson("/attachments/{$attachment->id}", [
+            'original_name' => 'renamed-cert.pdf',
+            'category' => 'pdf',
+        ])->assertOk()
+            ->assertJsonPath('attachment.original_name', 'renamed-cert.pdf')
+            ->assertJsonPath('attachment.category', 'pdf');
 
         // Delete removes file and DB row
         $this->deleteJson("/attachments/{$attachment->id}")

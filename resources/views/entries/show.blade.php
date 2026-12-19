@@ -46,7 +46,7 @@
                 <div class="flex items-center gap-2.5 flex-wrap">
                     <h2 class="text-lg sm:text-xl font-semibold vault-text">{{ $entry->title }}</h2>
                     <span class="px-2 py-0.5 rounded-md text-[11px] font-medium space-badge">
-                        {{ $entry->type->label() }}
+                        {{ $entry->typeLabel($space) }}
                     </span>
                     @if (!empty($meta['platform']))
                         <span class="px-2 py-0.5 rounded-md text-[11px] vault-inner vault-text-secondary border vault-border">
@@ -56,9 +56,18 @@
                 </div>
 
                 @if ($entry->url)
-                    <a href="{{ $entry->url }}" target="_blank" rel="noopener noreferrer" class="inline-block text-xs text-indigo-400 hover:underline break-all">
-                        {{ $entry->url }} &#8599;
-                    </a>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <a href="{{ $entry->url }}" target="_blank" rel="noopener noreferrer" class="text-xs text-indigo-400 hover:underline break-all">
+                            {{ $entry->url }} &#8599;
+                        </a>
+                        <button
+                            type="button"
+                            onclick="window.vaultCopy(@js($entry->url), 'URL')"
+                            class="text-[11px] vault-text-muted hover:vault-text cursor-pointer shrink-0"
+                        >
+                            Copy
+                        </button>
+                    </div>
                 @endif
 
                 @if ($entry->notes)
@@ -67,7 +76,7 @@
             </div>
         </div>
 
-        @if ($entry->type === \App\Enums\EntryType::Course && $progress !== null)
+        @if ($entry->type === 'course' && $progress !== null)
             <div class="vault-inner border vault-border rounded-lg p-3 space-y-1.5">
                 <div class="flex items-center justify-between text-xs">
                     <span class="vault-text-secondary">Course Progress</span>
@@ -83,11 +92,23 @@
         @endif
 
         @if ($extraMeta->isNotEmpty())
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                 @foreach ($extraMeta as $mKey => $mVal)
-                    <div class="px-3 py-2 rounded-lg vault-inner border vault-border text-xs">
-                        <div class="text-[10px] uppercase tracking-wider vault-text-muted truncate">{{ str_replace('_', ' ', $mKey) }}</div>
-                        <div class="vault-text font-medium truncate mt-0.5">{{ is_array($mVal) ? json_encode($mVal) : $mVal }}</div>
+                    @php
+                        $valStr = is_array($mVal) ? json_encode($mVal) : (string) $mVal;
+                    @endphp
+                    <div class="px-3 py-2 rounded-lg vault-inner border vault-border text-xs flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="text-[10px] uppercase tracking-wider vault-text-muted">{{ str_replace('_', ' ', $mKey) }}</div>
+                            <div class="vault-text font-medium break-words mt-0.5">{{ $valStr }}</div>
+                        </div>
+                        <button
+                            type="button"
+                            onclick="window.vaultCopy(@js($valStr), @js(str_replace('_', ' ', $mKey)))"
+                            class="text-[11px] vault-text-secondary hover:vault-text cursor-pointer shrink-0 pt-0.5"
+                        >
+                            Copy
+                        </button>
                     </div>
                 @endforeach
             </div>
@@ -99,7 +120,7 @@
         <div class="flex items-center justify-between gap-3">
             <div>
                 <h3 class="text-sm font-semibold vault-text">Connected Credentials &amp; APIs ({{ $entry->credentials->count() }})</h3>
-                <p class="text-xs vault-text-muted">All logins, databases, hosting panels, and API keys linked to this {{ strtolower($entry->type->label()) }}.</p>
+                <p class="text-xs vault-text-muted">All logins, databases, hosting panels, and API keys linked to this {{ strtolower($entry->typeLabel($space)) }}.</p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
                 @if ($linkableCredentials->isNotEmpty())
@@ -123,7 +144,7 @@
 
         @if ($entry->credentials->isEmpty())
             <div class="vault-surface border vault-border rounded-xl p-6 text-center text-xs vault-text-muted">
-                No credentials or APIs linked to this {{ strtolower($entry->type->label()) }} yet.
+                No credentials or APIs linked to this {{ strtolower($entry->typeLabel($space)) }} yet.
             </div>
         @else
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -138,7 +159,7 @@
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <h4 class="text-sm font-semibold vault-text truncate">{{ $credential->label }}</h4>
                                     <span class="px-2 py-0.5 rounded-md text-[11px] font-medium space-badge">
-                                        {{ $credential->credential_type->label() }}
+                                        {{ $credential->typeLabel($space) }}
                                     </span>
                                 </div>
                             </div>
@@ -228,7 +249,7 @@
     </section>
 
     {{-- Attachments (collapsed/optional for Link entries with no files) --}}
-    @if ($entry->type !== \App\Enums\EntryType::Link || $entry->attachments->isNotEmpty())
+    @if ($entry->type !== 'link' || $entry->attachments->isNotEmpty())
         @include('partials.attachments', [
             'attachableType' => 'entry',
             'attachableId' => $entry->id,
@@ -274,7 +295,7 @@
                     <x-select
                         name="credential_id"
                         placeholder="Choose a credential..."
-                        :options="$linkableCredentials->mapWithKeys(fn ($c) => [$c->id => $c->label . ' (' . $c->credential_type->label() . ')'])->all()"
+                        :options="$linkableCredentials->mapWithKeys(fn ($c) => [$c->id => $c->label . ' (' . $c->typeLabel($space) . ')'])->all()"
                     />
                 </div>
 
@@ -314,7 +335,7 @@
                             name="credential_type"
                             x-model="credForm.credential_type"
                             placeholder=""
-                            :options="collect(\App\Enums\CredentialType::cases())->mapWithKeys(fn ($t) => [$t->value => $t->label()])->all()"
+                            :options="$space->allCredentialTypeOptions()"
                         />
                     </div>
                 </div>

@@ -69,6 +69,39 @@ class AttachmentService
         );
     }
 
+    public function view(Attachment $attachment): StreamedResponse
+    {
+        abort_unless(
+            $this->storage->exists($attachment->path, $attachment->disk),
+            404,
+            'Attachment file not found.'
+        );
+
+        return Storage::disk($attachment->disk)->response(
+            $attachment->path,
+            $attachment->original_name,
+            [
+                'Content-Type' => $attachment->mime_type ?: 'application/octet-stream',
+            ]
+        );
+    }
+
+    public function update(Attachment $attachment, string $originalName, ?string $category): Attachment
+    {
+        $attachment->update([
+            'original_name' => $originalName,
+            'category' => $category ?: null,
+        ]);
+
+        $this->logger->log(
+            ActivityAction::Updated,
+            $attachment,
+            spaceId: $this->resolveSpaceId($attachment->attachable),
+        );
+
+        return $attachment->fresh();
+    }
+
     public function delete(Attachment $attachment): void
     {
         $spaceId = $this->resolveSpaceId($attachment->attachable);

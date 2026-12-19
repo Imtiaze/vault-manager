@@ -36,10 +36,10 @@ class AppServiceProvider extends ServiceProvider
             'bank_account' => BankAccount::class,
         ]);
 
-        View::composer(['partials.sidebar', 'partials.mobile-nav'], function ($view): void {
+        View::composer(['partials.sidebar', 'partials.mobile-nav', 'partials.search-modal'], function ($view): void {
             $view->with(
                 'sidebarSpaces',
-                Space::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'slug', 'color_code', 'icon'])
+                Space::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get(['id', 'name', 'slug', 'color_code', 'icon'])
             );
         });
     }

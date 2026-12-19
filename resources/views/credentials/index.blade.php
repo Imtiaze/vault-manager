@@ -69,12 +69,15 @@
             >
                 All
             </a>
-            @foreach (\App\Enums\CredentialType::cases() as $credType)
+            @php
+                $credentialTypeOptions = $space->allCredentialTypeOptions();
+            @endphp
+            @foreach ($credentialTypeOptions as $credSlug => $credLabel)
                 <a
-                    href="{{ route('spaces.credentials.index', [$space, 'type' => $credType->value]) }}"
-                    class="px-3 py-1.5 rounded-lg text-xs font-medium border transition {{ $type === $credType->value ? 'vault-btn' : 'vault-surface vault-border vault-text-secondary hover:vault-text' }}"
+                    href="{{ route('spaces.credentials.index', [$space, 'type' => $credSlug]) }}"
+                    class="px-3 py-1.5 rounded-lg text-xs font-medium border transition {{ $type === $credSlug ? 'vault-btn' : 'vault-surface vault-border vault-text-secondary hover:vault-text' }}"
                 >
-                    {{ $credType->label() }}
+                    {{ $credLabel }}
                 </a>
             @endforeach
         </div>
@@ -110,7 +113,7 @@
                         $credential->host_or_url,
                         $credential->database_name,
                         $credential->entry?->title,
-                        $credential->credential_type->label(),
+                        $credential->typeLabel($space),
                     ])));
                 @endphp
                 <div
@@ -125,7 +128,7 @@
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <h3 class="text-base font-semibold vault-text truncate">{{ $credential->label }}</h3>
                                     <span class="px-2 py-0.5 rounded-md text-[11px] font-medium space-badge">
-                                        {{ $credential->credential_type->label() }}
+                                        {{ $credential->typeLabel($space) }}
                                     </span>
                                 </div>
                                 @if ($credential->entry)
@@ -257,7 +260,7 @@
                             name="credential_type"
                             x-model="form.credential_type"
                             placeholder=""
-                            :options="collect(\App\Enums\CredentialType::cases())->mapWithKeys(fn ($t) => [$t->value => $t->label()])->all()"
+                            :options="$credentialTypeOptions"
                         />
                     </div>
                 </div>
@@ -268,7 +271,7 @@
                         name="entry_id"
                         x-model="form.entry_id"
                         placeholder="— Space-level credential —"
-                        :options="$entries->mapWithKeys(fn ($e) => [$e->id => $e->title . ' (' . $e->type->label() . ')'])->all()"
+                        :options="$entries->mapWithKeys(fn ($e) => [$e->id => $e->title . ' (' . $e->typeLabel($space) . ')'])->all()"
                     />
                 </div>
 

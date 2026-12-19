@@ -23,6 +23,7 @@ class SpaceController extends Controller
     {
         $spaces = Space::query()
             ->withCount(['partners', 'entries', 'credentials'])
+            ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
 
@@ -38,6 +39,20 @@ class SpaceController extends Controller
         $data = $request->validated();
         $data['slug'] = $data['slug'] ?? Str::slug($data['name']);
         $data['is_active'] = $request->boolean('is_active', true);
+        $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
+        if ($request->has('_modules_present')) {
+            $data['enabled_modules'] = array_values($data['enabled_modules'] ?? []);
+        }
+        if ($request->has('_entry_types_present')) {
+            $data['enabled_entry_types'] = array_values($data['enabled_entry_types'] ?? []);
+        }
+        if ($request->has('_custom_types_present')) {
+            $data['custom_entry_types'] = $this->normalizeCustomEntryTypes($data['custom_entry_types'] ?? []);
+            $data['custom_credential_types'] = $this->normalizeCustomCredentialTypes($data['custom_credential_types'] ?? []);
+        }
+        if ($request->has('_templates_present')) {
+            $data['field_templates'] = $this->normalizeFieldTemplates($data['field_templates'] ?? []);
+        }
 
         $space = Space::create($data);
         $this->logger->log(ActivityAction::Created, $space, spaceId: $space->id);
@@ -52,7 +67,11 @@ class SpaceController extends Controller
     public function show(Request $request, Space $space): View|JsonResponse
     {
         $space->loadCount(['partners', 'entries', 'credentials', 'bankAccounts', 'attachments']);
-        $space->load(['attachments' => fn ($q) => $q->latest()]);
+        $space->load([
+            'attachments' => fn ($q) => $q->latest(),
+            'entries' => fn ($q) => $q->latest()->limit(12),
+            'bankAccounts' => fn ($q) => $q->orderBy('institution_name'),
+        ]);
 
         if ($request->expectsJson()) {
             return response()->json(['space' => $space]);
@@ -66,6 +85,20 @@ class SpaceController extends Controller
         $data = $request->validated();
         if (blank($data['slug'] ?? null)) {
             $data['slug'] = $space->slug;
+        }
+        $data['sort_order'] = (int) ($data['sort_order'] ?? $space->sort_order);
+        if ($request->has('_modules_present')) {
+            $data['enabled_modules'] = array_values($data['enabled_modules'] ?? []);
+        }
+        if ($request->has('_entry_types_present')) {
+            $data['enabled_entry_types'] = array_values($data['enabled_entry_types'] ?? []);
+        }
+        if ($request->has('_custom_types_present')) {
+            $data['custom_entry_types'] = $this->normalizeCustomEntryTypes($data['custom_entry_types'] ?? []);
+            $data['custom_credential_types'] = $this->normalizeCustomCredentialTypes($data['custom_credential_types'] ?? []);
+        }
+        if ($request->has('_templates_present')) {
+            $data['field_templates'] = $this->normalizeFieldTemplates($data['field_templates'] ?? []);
         }
 
         $space->update($data);
@@ -103,5 +136,74 @@ class SpaceController extends Controller
         }
 
         return redirect()->route('dashboard')->with('status', 'Space archived.');
+    }
+
+    /**
+     * @param array<int, mixed> $rows
+     * @return array<int, array{slug: string, label: string, fields: array<int, string>}>
+     */
+    protected function normalizeCustomEntryTypes(array $rows): array
+    {
+        $normalized = [];
+        foreach ($rows as $row) {
+            $label = trim((string) ($row['label'] ?? ''));
+            if ($label === '') {
+                continue;
+            }
+            $slug = Str::slug($row['slug'] ?? $label, '_');
+            $rawFields = $row['fields'] ?? '';
+            $fields = is_array($rawFields)
+                ? array_values(array_filter(array_map('trim', $rawFields)))
+                : array_values(array_filter(array_map('trim', explode(',', (string) $rawFields))));
+
+            $normalized[] = [
+                'slug' => $slug,
+                'label' => $label,
+                'fields' => $fields,
+            ];
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * @param array<int, mixed> $rows
+     * @return array<int, array{slug: string, label: string}>
+     */
+    protected function normalizeCustomCredentialTypes(array $rows): array
+    {
+        $normalized = [];
+        foreach ($rows as $row) {
+            $label = trim((string) ($row['label'] ?? ''));
+            if ($label === '') {
+                continue;
+            }
+            $normalized[] = [
+                'slug' => Str::slug($row['slug'] ?? $label, '_'),
+                'label' => $label,
+            ];
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * @param array<string, mixed> $templates
+     * @return array<string, array<int, string>>
+     */
+    protected function normalizeFieldTemplates(array $templates): array
+    {
+        $normalized = [];
+        foreach ($templates as $typeSlug => $raw) {
+            $fields = is_array($raw)
+                ? array_values(array_filter(array_map('trim', $raw)))
+                : array_values(array_filter(array_map('trim', explode(',', (string) $raw))));
+
+            if ($fields !== []) {
+                $normalized[(string) $typeSlug] = $fields;
+            }
+        }
+
+        return $normalized;
     }
 }

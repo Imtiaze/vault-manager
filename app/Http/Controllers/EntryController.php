@@ -117,4 +117,12 @@ class EntryController extends Controller
 
         return back()->with('status', 'Entry removed.');
     }
+
+    public function togglePin(Space $space, Entry $entry): RedirectResponse
+    {
+        $entry->update(['is_pinned' => ! $entry->is_pinned]);
+        $this->logger->log(ActivityAction::Updated, $entry, spaceId: $space->id);
+
+        return back()->with('status', $entry->is_pinned ? 'Pinned to Dashboard.' : 'Unpinned from Dashboard.');
+    }
 }

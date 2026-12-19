@@ -48,6 +48,21 @@
         </div>
 
         <div class="flex items-center gap-2">
+            {{-- Global Search Trigger (Ctrl+K) --}}
+            <button
+                @click="$store.search.show()"
+                type="button"
+                class="h-10 md:h-9 px-2.5 md:px-3 flex items-center gap-2 rounded-lg vault-btn cursor-pointer text-xs"
+                title="Quick Search (Ctrl+K)"
+                aria-label="Quick Search"
+            >
+                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <span class="hidden sm:inline vault-text-secondary">Search</span>
+                <kbd class="hidden lg:inline-block px-1.5 py-0.5 text-[10px] font-mono rounded vault-inner border vault-border vault-text-muted">Ctrl+K</kbd>
+            </button>
+
             @yield('topbar_actions')
 
             {{-- Soft Dark / Light Toggle --}}

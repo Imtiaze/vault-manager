@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\CredentialType;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -34,11 +35,36 @@ class Credential extends Model
     protected function casts(): array
     {
         return [
-            'credential_type' => CredentialType::class,
             'username' => 'encrypted',
             'password' => 'encrypted',
             'extra_data' => 'encrypted:array',
         ];
+    }
+
+    protected function credentialType(): Attribute
+    {
+        return Attribute::make(
+            set: fn (CredentialType|string $value) => $value instanceof CredentialType ? $value->value : $value,
+        );
+    }
+
+    public function typeLabel(?Space $space = null): string
+    {
+        $enum = CredentialType::tryFrom((string) $this->credential_type);
+        if ($enum) {
+            return $enum->label();
+        }
+
+        $targetSpace = $space ?? $this->space;
+        if ($targetSpace) {
+            foreach ($targetSpace->custom_credential_types ?? [] as $custom) {
+                if (($custom['slug'] ?? null) === $this->credential_type && ! empty($custom['label'])) {
+                    return (string) $custom['label'];
+                }
+            }
+        }
+
+        return ucfirst(str_replace(['_', '-'], ' ', (string) $this->credential_type));
     }
 
     public function space(): BelongsTo

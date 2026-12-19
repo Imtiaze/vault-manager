@@ -28,6 +28,7 @@ class BankAccount extends Model
         'card_expiry',
         'pin_or_tpin',
         'notes',
+        'is_pinned',
     ];
 
     protected $hidden = [
@@ -44,6 +45,7 @@ class BankAccount extends Model
             'ibanking_password' => 'encrypted',
             'card_number' => 'encrypted',
             'pin_or_tpin' => 'encrypted',
+            'is_pinned' => 'boolean',
         ];
     }
 

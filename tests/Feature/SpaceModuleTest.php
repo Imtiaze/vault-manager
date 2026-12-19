@@ -32,10 +32,17 @@ class SpaceModuleTest extends TestCase
             'color_code' => '#14B8A6',
             'icon' => 'rocket',
             'description' => 'New business venture',
+            'enabled_modules' => ['entries', 'credentials'],
         ]);
 
         $createResponse->assertCreated()
             ->assertJsonPath('space.slug', 'alpha-venture');
+
+        $this->get('/spaces/alpha-venture')
+            ->assertOk()
+            ->assertSee('spaces/alpha-venture/entries', false)
+            ->assertDontSee('spaces/alpha-venture/bank-accounts', false)
+            ->assertDontSee('spaces/alpha-venture/partners', false);
 
         $this->getJson('/spaces/alpha-venture')
             ->assertOk()

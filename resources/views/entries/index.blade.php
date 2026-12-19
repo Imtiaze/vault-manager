@@ -5,7 +5,7 @@
 @section('content')
 @include('partials.space-header')
 
-<div x-data="{ search: '', ...entryModal() }" class="space-y-6">
+<div x-data="{ search: '', ...entryModal(@js($space->resolvedFieldTemplates())) }" class="space-y-6">
     {{-- Filter Bar --}}
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
@@ -15,12 +15,15 @@
             >
                 All
             </a>
-            @foreach (\App\Enums\EntryType::cases() as $entryType)
+            @php
+                $entryTypeOptions = $space->allEntryTypeOptions();
+            @endphp
+            @foreach ($entryTypeOptions as $typeSlug => $typeLabel)
                 <a
-                    href="{{ route('spaces.entries.index', [$space, 'type' => $entryType->value]) }}"
-                    class="px-3 py-1.5 rounded-lg text-xs font-medium border transition {{ $type === $entryType->value ? 'vault-btn' : 'vault-surface vault-border vault-text-secondary hover:vault-text' }}"
+                    href="{{ route('spaces.entries.index', [$space, 'type' => $typeSlug]) }}"
+                    class="px-3 py-1.5 rounded-lg text-xs font-medium border transition {{ $type === $typeSlug ? 'vault-btn' : 'vault-surface vault-border vault-text-secondary hover:vault-text' }}"
                 >
-                    {{ $entryType->label() }}
+                    {{ $typeLabel }}
                 </a>
             @endforeach
         </div>
@@ -32,8 +35,11 @@
                 placeholder="Search entries..."
                 class="w-full sm:w-48 px-3 py-2 rounded-xl vault-input text-xs min-h-[40px]"
             >
+            @php
+                $defaultEntryType = $type ?: (array_key_first($entryTypeOptions) ?? 'project');
+            @endphp
             <button
-                @click="openCreate('{{ route('spaces.entries.store', $space) }}', '{{ $type ?: 'project' }}')"
+                @click="openCreate('{{ route('spaces.entries.store', $space) }}', '{{ $defaultEntryType }}')"
                 type="button"
                 class="px-3.5 py-2 rounded-xl text-xs font-semibold vault-btn cursor-pointer shrink-0 min-h-[40px]"
             >
@@ -73,7 +79,7 @@
                                     {{ $entry->title }}
                                 </a>
                                 <span class="px-2 py-0.5 rounded-md text-[11px] font-medium space-badge">
-                                    {{ $entry->type->label() }}
+                                    {{ $entry->typeLabel($space) }}
                                 </span>
                                 @if ($entry->credentials->isNotEmpty())
                                     <a href="{{ route('spaces.entries.show', [$space, $entry]) }}" class="px-2 py-0.5 rounded-md text-[11px] vault-inner vault-text-secondary border vault-border hover:vault-text">
@@ -98,9 +104,18 @@
                             </div>
 
                             @if ($entry->url)
-                                <a href="{{ $entry->url }}" target="_blank" rel="noopener noreferrer" class="inline-block text-xs text-indigo-400 hover:underline break-all">
-                                    {{ $entry->url }}
-                                </a>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <a href="{{ $entry->url }}" target="_blank" rel="noopener noreferrer" class="text-xs text-indigo-400 hover:underline break-all">
+                                        {{ $entry->url }} &#8599;
+                                    </a>
+                                    <button
+                                        type="button"
+                                        onclick="window.vaultCopy(@js($entry->url), 'URL')"
+                                        class="text-[11px] vault-text-muted hover:vault-text cursor-pointer shrink-0"
+                                    >
+                                        Copy
+                                    </button>
+                                </div>
                             @endif
 
                             @if ($entry->notes)
@@ -109,6 +124,13 @@
                         </div>
 
                         <div class="flex items-center gap-2 shrink-0 text-xs">
+                            <form method="POST" action="{{ route('spaces.entries.toggle-pin', [$space, $entry]) }}">
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit" class="px-2.5 py-1 rounded-lg border vault-border transition cursor-pointer {{ $entry->is_pinned ? 'bg-indigo-500/15 border-indigo-500/40 text-indigo-300' : 'vault-text-muted hover:vault-text' }}">
+                                    {{ $entry->is_pinned ? 'Pinned' : 'Pin' }}
+                                </button>
+                            </form>
                             <a
                                 href="{{ route('spaces.entries.show', [$space, $entry]) }}"
                                 class="px-2.5 py-1 rounded-lg vault-btn"
@@ -133,7 +155,7 @@
                     </div>
 
                     {{-- Course Progress Bar --}}
-                    @if ($entry->type === \App\Enums\EntryType::Course && $progress !== null)
+                    @if ($entry->type === 'course' && $progress !== null)
                         <div class="vault-inner border vault-border rounded-lg p-3 space-y-1.5">
                             <div class="flex items-center justify-between text-xs">
                                 <span class="vault-text-secondary">Course Progress</span>
@@ -153,11 +175,23 @@
                         $extraMeta = collect($meta)->except(['platform', 'category', 'syllabus', 'progress']);
                     @endphp
                     @if ($extraMeta->isNotEmpty())
-                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                             @foreach ($extraMeta as $mKey => $mVal)
-                                <div class="px-3 py-2 rounded-lg vault-inner border vault-border text-xs">
-                                    <div class="text-[10px] uppercase tracking-wider vault-text-muted truncate">{{ str_replace('_', ' ', $mKey) }}</div>
-                                    <div class="vault-text font-medium truncate mt-0.5">{{ is_array($mVal) ? json_encode($mVal) : $mVal }}</div>
+                                @php
+                                    $valStr = is_array($mVal) ? json_encode($mVal) : (string) $mVal;
+                                @endphp
+                                <div class="px-3 py-2 rounded-lg vault-inner border vault-border text-xs flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <div class="text-[10px] uppercase tracking-wider vault-text-muted">{{ str_replace('_', ' ', $mKey) }}</div>
+                                        <div class="vault-text font-medium break-words mt-0.5">{{ $valStr }}</div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onclick="window.vaultCopy(@js($valStr), @js(str_replace('_', ' ', $mKey)))"
+                                        class="text-[11px] vault-text-secondary hover:vault-text cursor-pointer shrink-0 pt-0.5"
+                                    >
+                                        Copy
+                                    </button>
                                 </div>
                             @endforeach
                         </div>
@@ -197,7 +231,7 @@
                             name="type"
                             x-model="form.type"
                             placeholder=""
-                            :options="collect(\App\Enums\EntryType::cases())->mapWithKeys(fn ($t) => [$t->value => $t->label()])->all()"
+                            :options="$entryTypeOptions"
                         />
                     </div>
                 </div>
