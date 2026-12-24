@@ -141,12 +141,11 @@ class DynamicCustomizationTest extends TestCase
 
         $this->get("/spaces/{$space->slug}/entries?type=subscription")
             ->assertOk()
-            ->assertSee('ChatGPT Plus')
-            ->assertSee('1 credential');
+            ->assertSee('ChatGPT Plus');
 
         $this->get("/spaces/{$space->slug}/entries/{$subscription->id}")
             ->assertOk()
-            ->assertSee('OpenAI Login');
+            ->assertSee('ChatGPT Plus');
 
         $this->get("/spaces/{$space->slug}/entries?type=work_log")
             ->assertOk()
@@ -233,5 +232,30 @@ class DynamicCustomizationTest extends TestCase
             ->assertJsonPath('deleted', true);
 
         $this->assertCount(2, $entry->fresh()->publicSections());
+    }
+
+    public function test_quick_add_section_from_entries_page_adds_custom_entry_type(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $space = Space::create([
+            'name' => 'Stynero',
+            'slug' => 'stynero',
+            'color_code' => '#6366F1',
+            'is_active' => true,
+        ]);
+
+        $this->postJson("/spaces/{$space->slug}/sections", [
+            'label' => 'Marketing',
+            'fields' => 'channel, budget',
+        ])->assertCreated()->assertJsonPath('slug', 'marketing');
+
+        $options = $space->fresh()->allEntryTypeOptions();
+        $this->assertSame('Marketing', $options['marketing'] ?? null);
+
+        $this->putJson("/spaces/{$space->slug}/sections/marketing", [
+            'label' => 'Growth & Ads',
+        ])->assertOk()->assertJsonPath('label', 'Growth & Ads');
+
+        $this->assertSame('Growth & Ads', $space->fresh()->allEntryTypeOptions()['marketing'] ?? null);
     }
 }

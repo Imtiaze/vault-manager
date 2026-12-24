@@ -253,6 +253,8 @@ class EntryController extends Controller
         return response()->json([
             'section_id' => $sectionId,
             'fields' => $fields,
+        ], 200, [
+            'Cache-Control' => 'no-store, private',
         ]);
     }
 
@@ -265,21 +267,30 @@ class EntryController extends Controller
             'parent_id' => ['nullable', 'string', 'max:64'],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
-            'fields' => ['required', 'array', 'min:1'],
-            'fields.*.key' => ['required', 'string', 'max:255'],
+            'fields' => ['nullable', 'array'],
+            'fields.*.key' => ['nullable', 'string', 'max:255'],
             'fields.*.value' => ['nullable', 'string', 'max:5000'],
             'fields.*.is_secret' => ['sometimes', 'boolean'],
         ]);
+
+        $fields = array_values(array_filter(array_map(function (array $f): ?array {
+            $key = trim((string) ($f['key'] ?? ''));
+            if ($key === '') {
+                return null;
+            }
+
+            return [
+                'key' => $key,
+                'value' => $f['value'] ?? '',
+                'is_secret' => (bool) ($f['is_secret'] ?? false),
+            ];
+        }, $data['fields'] ?? [])));
 
         return [
             'parent_id' => ($data['parent_id'] ?? null) ?: 'root',
             'title' => $data['title'],
             'description' => trim((string) ($data['description'] ?? '')),
-            'fields' => array_values(array_map(fn (array $f) => [
-                'key' => trim((string) $f['key']),
-                'value' => $f['value'] ?? '',
-                'is_secret' => (bool) ($f['is_secret'] ?? false),
-            ], $data['fields'])),
+            'fields' => $fields,
         ];
     }
 

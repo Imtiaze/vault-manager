@@ -817,6 +817,8 @@ Alpine.data('entryModal', (templates = {}) => ({
     isEdit: false,
     actionUrl: '',
     templates,
+    dragMetaIdx: null,
+    dragOverMetaIdx: null,
     form: {
         title: '',
         type: 'project',
@@ -840,26 +842,20 @@ Alpine.data('entryModal', (templates = {}) => ({
     },
 
     applyTemplate(typeSlug) {
-        const hasValues = this.form.customMeta.some((r) => (r.value ?? '').trim() !== '');
-        if (hasValues) {
-            return;
-        }
-        const preset = this.templates[typeSlug] ?? [];
-        this.form.customMeta = preset.map((key) => ({ key, value: '' }));
+        // Keep new entries clean without auto-populating default metadata rows.
     },
 
     openCreate(storeUrl, defaultType = 'project') {
         this.isEdit = false;
         this.actionUrl = storeUrl;
         const resolvedType = defaultType || 'project';
-        const preset = this.templates[resolvedType] ?? [];
         this.form = {
             title: '',
             type: resolvedType,
             url: '',
             notes: '',
             course: { platform: '', category: '', syllabus: '', progress: 0 },
-            customMeta: preset.map((key) => ({ key, value: '' })),
+            customMeta: [],
         };
         this.open = true;
     },
@@ -891,6 +887,37 @@ Alpine.data('entryModal', (templates = {}) => ({
 
     addMetaRow() {
         this.form.customMeta.push({ key: '', value: '' });
+    },
+
+    moveMetaRow(index, dir) {
+        const target = index + dir;
+        if (target < 0 || target >= this.form.customMeta.length) {
+            return;
+        }
+        const items = [...this.form.customMeta];
+        [items[index], items[target]] = [items[target], items[index]];
+        this.form.customMeta = items;
+    },
+
+    startMetaDrag(index, event) {
+        this.dragMetaIdx = index;
+        if (event?.dataTransfer) {
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/plain', String(index));
+        }
+    },
+
+    dropMetaRow(targetIndex) {
+        const from = this.dragMetaIdx;
+        this.dragMetaIdx = null;
+        this.dragOverMetaIdx = null;
+        if (from === null || from === targetIndex) {
+            return;
+        }
+        const items = [...this.form.customMeta];
+        const [moved] = items.splice(from, 1);
+        items.splice(targetIndex, 0, moved);
+        this.form.customMeta = items;
     },
 
     removeMetaRow(index) {

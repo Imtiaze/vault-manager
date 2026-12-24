@@ -33,6 +33,8 @@ Route::middleware('auth')->group(function (): void {
     Route::match(['put', 'patch'], '/spaces/{space:slug}', [SpaceController::class, 'update'])->name('spaces.update');
     Route::delete('/spaces/{space:slug}', [SpaceController::class, 'destroy'])->name('spaces.destroy');
     Route::patch('/spaces/{space:slug}/toggle-active', [SpaceController::class, 'toggleActive'])->name('spaces.toggle-active');
+    Route::post('/spaces/{space:slug}/sections', [SpaceController::class, 'storeEntrySection'])->name('spaces.sections.store');
+    Route::put('/spaces/{space:slug}/sections/{slug}', [SpaceController::class, 'updateEntrySection'])->name('spaces.sections.update');
 
     // Space-scoped modules with automatic child-to-space binding verification
     Route::scopeBindings()->group(function (): void {
@@ -72,12 +74,14 @@ Route::middleware('auth')->group(function (): void {
         Route::delete('/spaces/{space:slug}/bank-accounts/{bankAccount}', [BankAccountController::class, 'destroy'])->name('spaces.bank-accounts.destroy');
     });
 
-    // Audited sensitive reveal/copy endpoints
-    Route::post('/partners/{partner}/reveal-nid', [PartnerController::class, 'revealNid'])->name('partners.reveal-nid');
-    Route::post('/credentials/{credential}/reveal', [CredentialController::class, 'reveal'])->name('credentials.reveal');
-    Route::post('/credentials/{credential}/copy', [CredentialController::class, 'copy'])->name('credentials.copy');
-    Route::post('/bank-accounts/{bankAccount}/reveal', [BankAccountController::class, 'reveal'])->name('bank-accounts.reveal');
-    Route::post('/entries/{entry}/sections/{sectionId}/reveal', [EntryController::class, 'revealSection'])->name('entries.sections.reveal');
+    // Audited sensitive reveal/copy endpoints (rate-limited)
+    Route::middleware('throttle:60,1')->group(function (): void {
+        Route::post('/partners/{partner}/reveal-nid', [PartnerController::class, 'revealNid'])->name('partners.reveal-nid');
+        Route::post('/credentials/{credential}/reveal', [CredentialController::class, 'reveal'])->name('credentials.reveal');
+        Route::post('/credentials/{credential}/copy', [CredentialController::class, 'copy'])->name('credentials.copy');
+        Route::post('/bank-accounts/{bankAccount}/reveal', [BankAccountController::class, 'reveal'])->name('bank-accounts.reveal');
+        Route::post('/entries/{entry}/sections/{sectionId}/reveal', [EntryController::class, 'revealSection'])->name('entries.sections.reveal');
+    });
 
     // Polymorphic attachments & authenticated private streaming
     Route::post('/attachments', [AttachmentController::class, 'store'])->name('attachments.store');

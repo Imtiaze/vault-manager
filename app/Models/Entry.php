@@ -46,11 +46,6 @@ class Entry extends Model
 
     public function typeLabel(?Space $space = null): string
     {
-        $enum = EntryType::tryFrom((string) $this->type);
-        if ($enum) {
-            return $enum->label();
-        }
-
         $targetSpace = $space ?? $this->space;
         if ($targetSpace) {
             foreach ($targetSpace->custom_entry_types ?? [] as $custom) {
@@ -58,6 +53,11 @@ class Entry extends Model
                     return (string) $custom['label'];
                 }
             }
+        }
+
+        $enum = EntryType::tryFrom((string) $this->type);
+        if ($enum) {
+            return $enum->label();
         }
 
         return ucfirst(str_replace(['_', '-'], ' ', (string) $this->type));

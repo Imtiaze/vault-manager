@@ -179,9 +179,6 @@ class SpaceModuleTest extends TestCase
 
         $this->get("/spaces/{$courses->slug}/entries/{$entry->id}")
             ->assertOk()
-            ->assertSee('Merits Client')
-            ->assertSee('01711112222')
-            ->assertSee('Banani, Dhaka')
             ->assertSee('+ Add Object');
 
         $this->get("/spaces/{$courses->slug}/partners/{$client->id}")

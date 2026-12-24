@@ -66,6 +66,10 @@ class AttachmentService
         return Storage::disk($attachment->disk)->download(
             $attachment->path,
             $attachment->original_name,
+            [
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'no-store, private',
+            ]
         );
     }
 
@@ -77,11 +81,26 @@ class AttachmentService
             'Attachment file not found.'
         );
 
+        $mime = (string) ($attachment->mime_type ?: 'application/octet-stream');
+        $safeInline = [
+            'application/pdf',
+            'image/jpeg',
+            'image/png',
+            'image/webp',
+            'text/plain',
+        ];
+
+        if (! in_array($mime, $safeInline, true)) {
+            return $this->download($attachment);
+        }
+
         return Storage::disk($attachment->disk)->response(
             $attachment->path,
             $attachment->original_name,
             [
-                'Content-Type' => $attachment->mime_type ?: 'application/octet-stream',
+                'Content-Type' => $mime,
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'no-store, private',
             ]
         );
     }

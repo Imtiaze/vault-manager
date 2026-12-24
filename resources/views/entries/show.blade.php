@@ -7,12 +7,10 @@
 
 <div
     x-data="{
-        credModalOpen: false,
-        attachModalOpen: false,
-        partnerModalOpen: false,
-        attachPartnerModalOpen: false,
         sectionModalOpen: false,
         sectionIsEdit: false,
+        dragFieldIdx: null,
+        dragOverFieldIdx: null,
         deleteNodeModalOpen: false,
         deleteNodeActionUrl: '',
         deleteNodeTitle: '',
@@ -107,29 +105,32 @@
         addSectionField() {
             this.sectionForm.fields.push({ key: '', value: '', is_secret: false });
         },
-        removeSectionField(i) {
-            if (this.sectionForm.fields.length > 1) {
-                this.sectionForm.fields.splice(i, 1);
+        moveSectionField(i, dir) {
+            const target = i + dir;
+            if (target < 0 || target >= this.sectionForm.fields.length) return;
+            const items = [...this.sectionForm.fields];
+            [items[i], items[target]] = [items[target], items[i]];
+            this.sectionForm.fields = items;
+        },
+        startSectionFieldDrag(i, event) {
+            this.dragFieldIdx = i;
+            if (event?.dataTransfer) {
+                event.dataTransfer.effectAllowed = 'move';
+                event.dataTransfer.setData('text/plain', String(i));
             }
         },
-        credForm: {
-            label: '',
-            credential_type: 'api',
-            host_or_url: '',
-            database_name: '',
-            username: '',
-            password: '',
-            extraRows: []
+        dropSectionField(targetIndex) {
+            const from = this.dragFieldIdx;
+            this.dragFieldIdx = null;
+            this.dragOverFieldIdx = null;
+            if (from === null || from === targetIndex) return;
+            const items = [...this.sectionForm.fields];
+            const [moved] = items.splice(from, 1);
+            items.splice(targetIndex, 0, moved);
+            this.sectionForm.fields = items;
         },
-        openCredModal(defaultType = 'hosting') {
-            this.credForm.credential_type = defaultType;
-            this.credModalOpen = true;
-        },
-        addExtraRow() {
-            this.credForm.extraRows.push({ key: '', value: '' });
-        },
-        removeExtraRow(i) {
-            this.credForm.extraRows.splice(i, 1);
+        removeSectionField(i) {
+            this.sectionForm.fields.splice(i, 1);
         }
     }"
     class="space-y-3"
@@ -147,10 +148,6 @@
         $progress = isset($meta['progress']) ? (int) $meta['progress'] : null;
         $extraMeta = collect($meta)->except(['platform', 'category', 'syllabus', 'progress']);
         $customSections = $entry->publicSections();
-        $hostingDbCreds = $entry->credentials->whereIn('credential_type', ['hosting', 'database']);
-        $smsCreds = $entry->credentials->where('credential_type', 'sms_gateway');
-        $paymentCreds = $entry->credentials->where('credential_type', 'payment_gateway');
-        $otherCreds = $entry->credentials->reject(fn ($c) => in_array($c->credential_type, ['hosting', 'database', 'sms_gateway', 'payment_gateway'], true));
     @endphp
     <div style="--space-color: {{ $space->color_code }}" class="vault-surface border vault-border rounded-xl px-4 py-3 space-accent-top">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -169,12 +166,6 @@
 
             <div class="flex flex-wrap items-center gap-1.5 shrink-0">
                 <button @click="openSectionCreate('blank')" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold vault-btn cursor-pointer">+ Add Object</button>
-                @if ($linkableCredentials->isNotEmpty())
-                    <button @click="attachModalOpen = true" type="button" class="px-2 py-1 rounded-lg text-[11px] vault-surface border vault-border vault-text-secondary hover:vault-text cursor-pointer">Attach Credential</button>
-                @endif
-                @if ($space->hasModule('partners') && $linkablePartners->isNotEmpty())
-                    <button @click="attachPartnerModalOpen = true" type="button" class="px-2 py-1 rounded-lg text-[11px] vault-surface border vault-border vault-text-secondary hover:vault-text cursor-pointer">Attach Client</button>
-                @endif
             </div>
         </div>
     </div>
@@ -198,78 +189,6 @@
                 'raw_sec' => $sec,
                 'is_custom' => true,
             ]);
-        }
-
-        if ($hostingDbCreds->isNotEmpty()) {
-            $allMapNodes->push([
-                'id' => 'branch_hosting',
-                'parent_id' => 'root',
-                'title' => 'cPanel, Hosting & DB',
-                'description' => 'Linked hosting & database credentials.',
-                'color' => '#818CF8',
-                'fields' => $hostingDbCreds->map(fn ($c) => ['key' => $c->label, 'value' => $c->host_or_url ?: ($c->database_name ?: $c->typeLabel($space)), 'is_secret' => false, 'has_value' => true])->all(),
-                'has_secrets' => false,
-                'is_custom' => false,
-                'target' => '#branch-hosting',
-            ]);
-        }
-        if ($smsCreds->isNotEmpty()) {
-            $allMapNodes->push([
-                'id' => 'branch_sms',
-                'parent_id' => 'root',
-                'title' => 'SMS Gateways',
-                'description' => 'Linked SMS provider credentials.',
-                'color' => '#22D3EE',
-                'fields' => $smsCreds->map(fn ($c) => ['key' => $c->label, 'value' => $c->host_or_url ?: 'SMS API', 'is_secret' => false, 'has_value' => true])->all(),
-                'has_secrets' => false,
-                'is_custom' => false,
-                'target' => '#branch-sms',
-            ]);
-        }
-        if ($paymentCreds->isNotEmpty()) {
-            $allMapNodes->push([
-                'id' => 'branch_payment',
-                'parent_id' => 'root',
-                'title' => 'Payment Gateways',
-                'description' => 'Linked payment merchant accounts.',
-                'color' => '#34D399',
-                'fields' => $paymentCreds->map(fn ($c) => ['key' => $c->label, 'value' => $c->host_or_url ?: 'Gateway', 'is_secret' => false, 'has_value' => true])->all(),
-                'has_secrets' => false,
-                'is_custom' => false,
-                'target' => '#branch-payment',
-            ]);
-        }
-        if ($otherCreds->isNotEmpty()) {
-            $allMapNodes->push([
-                'id' => 'branch_other',
-                'parent_id' => 'root',
-                'title' => 'Other Logins & APIs',
-                'description' => 'Linked logins, social accounts, and APIs.',
-                'color' => '#A1A1AA',
-                'fields' => $otherCreds->map(fn ($c) => ['key' => $c->label, 'value' => $c->host_or_url ?: $c->typeLabel($space), 'is_secret' => false, 'has_value' => true])->all(),
-                'has_secrets' => false,
-                'is_custom' => false,
-            ]);
-        }
-        if ($entry->partners->isNotEmpty() && $space->hasModule('partners')) {
-            foreach ($entry->partners as $p) {
-                $clientFields = array_values(array_filter([
-                    $p->role ? ['key' => 'Role', 'value' => $p->role, 'is_secret' => false, 'has_value' => true] : null,
-                    $p->phone ? ['key' => 'Phone', 'value' => $p->phone, 'is_secret' => false, 'has_value' => true] : null,
-                    $p->email ? ['key' => 'Email', 'value' => $p->email, 'is_secret' => false, 'has_value' => true] : null,
-                    $p->address ? ['key' => 'Address', 'value' => $p->address, 'is_secret' => false, 'has_value' => true] : null,
-                ]));
-                $allMapNodes->push([
-                    'id' => 'branch_client_' . $p->id,
-                    'parent_id' => 'root',
-                    'title' => $p->name,
-                    'description' => $p->notes ?: 'Linked client contact.',
-                    'color' => '#F472B6',
-                    'fields' => $clientFields,
-                    'has_secrets' => false,
-                    'is_custom' => false,
-                ]);
-            }
         }
 
         // Organize nodes into hierarchical levels for top-down tree rendering
@@ -403,33 +322,35 @@
                                 </div>
 
                                 {{-- Middle: Ultra-Compact Key-Values + Copy Icon --}}
-                                <div class="vault-divide border-t vault-border pt-0.5 text-[10px]">
-                                    @foreach ($node['fields'] as $fIdx => $field)
-                                        @php
-                                            $val = (string) ($field['value'] ?? '');
-                                            $isSecret = (bool) ($field['is_secret'] ?? false);
-                                        @endphp
-                                        <div class="flex items-center justify-between gap-2 py-0.5">
-                                            <div class="min-w-0 truncate">
-                                                <span class="vault-text-muted">{{ $field['key'] }}:</span>
-                                                @if ($isSecret)
-                                                    <span class="font-mono vault-text" x-text="revealed ? (revealedValues[{{ $fIdx }}] || '—') : '{{ ($field['has_value'] ?? false) ? '••••••' : '—' }}'"></span>
+                                @if (!empty($node['fields']))
+                                    <div class="vault-divide border-t vault-border pt-0.5 text-[10px]">
+                                        @foreach ($node['fields'] as $fIdx => $field)
+                                            @php
+                                                $val = (string) ($field['value'] ?? '');
+                                                $isSecret = (bool) ($field['is_secret'] ?? false);
+                                            @endphp
+                                            <div class="flex items-center justify-between gap-2 py-0.5">
+                                                <div class="min-w-0 truncate">
+                                                    <span class="vault-text-muted">{{ $field['key'] }}:</span>
+                                                    @if ($isSecret)
+                                                        <span class="font-mono vault-text" x-text="revealed ? (revealedValues[{{ $fIdx }}] || '—') : '{{ ($field['has_value'] ?? false) ? '••••••' : '—' }}'"></span>
+                                                    @else
+                                                        <span class="font-medium vault-text">{{ $val !== '' ? $val : '—' }}</span>
+                                                    @endif
+                                                </div>
+                                                @if ($node['is_custom'])
+                                                    <button type="button" @click="copyField({{ $fIdx }}, @js($val), @js($isSecret), @js($field['key']))" title="Copy {{ $field['key'] }}" class="p-0.5 rounded vault-text-muted hover:vault-text hover:bg-white/10 cursor-pointer shrink-0">
+                                                        <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+                                                    </button>
                                                 @else
-                                                    <span class="font-medium vault-text">{{ $val !== '' ? $val : '—' }}</span>
+                                                    <button type="button" onclick="window.vaultCopy(@js($val), @js($field['key']))" title="Copy {{ $field['key'] }}" class="p-0.5 rounded vault-text-muted hover:vault-text hover:bg-white/10 cursor-pointer shrink-0">
+                                                        <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+                                                    </button>
                                                 @endif
                                             </div>
-                                            @if ($node['is_custom'])
-                                                <button type="button" @click="copyField({{ $fIdx }}, @js($val), @js($isSecret), @js($field['key']))" title="Copy {{ $field['key'] }}" class="p-0.5 rounded vault-text-muted hover:vault-text hover:bg-white/10 cursor-pointer shrink-0">
-                                                    <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
-                                                </button>
-                                            @else
-                                                <button type="button" onclick="window.vaultCopy(@js($val), @js($field['key']))" title="Copy {{ $field['key'] }}" class="p-0.5 rounded vault-text-muted hover:vault-text hover:bg-white/10 cursor-pointer shrink-0">
-                                                    <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
-                                                </button>
-                                            @endif
-                                        </div>
-                                    @endforeach
-                                </div>
+                                        @endforeach
+                                    </div>
+                                @endif
 
                                 {{-- Bottom: Paragraph Text --}}
                                 @if (!empty($node['description']))
@@ -529,38 +450,6 @@
     @endif
 
 
-    {{-- Attach Existing Credential Modal --}}
-    <div x-show="attachModalOpen" x-cloak class="fixed inset-0 z-[60] flex items-end md:items-center justify-center p-0 md:p-4 bg-black/60 backdrop-blur-xs">
-        <div
-            @click.outside="attachModalOpen = false"
-            style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));"
-            class="w-full max-w-md vault-surface border vault-border rounded-t-2xl md:rounded-2xl p-6 md:pb-6 space-y-4"
-        >
-            <div class="w-10 h-1 rounded-full bg-zinc-600/50 mx-auto md:hidden"></div>
-            <div class="flex items-center justify-between">
-                <h2 class="text-base font-semibold vault-text">Attach Existing Credential</h2>
-                <button @click="attachModalOpen = false" class="vault-text-secondary hover:vault-text cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center -mr-2">&times;</button>
-            </div>
-
-            <form action="{{ route('spaces.entries.attach-credential', [$space, $entry]) }}" method="POST" class="space-y-4">
-                @csrf
-                <div>
-                    <label class="block text-xs font-medium vault-text-secondary mb-1.5">Select Credential from {{ $space->name }}</label>
-                    <x-select
-                        name="credential_id"
-                        placeholder="Choose a credential..."
-                        :options="$linkableCredentials->mapWithKeys(fn ($c) => [$c->id => $c->label . ' (' . $c->typeLabel($space) . ')'])->all()"
-                    />
-                </div>
-
-                <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" @click="attachModalOpen = false" class="px-4 py-2 rounded-xl text-xs font-medium vault-text-secondary hover:vault-text cursor-pointer">Cancel</button>
-                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold vault-btn cursor-pointer">Attach Credential</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
     {{-- Custom Object / Section Builder Modal --}}
     <div x-show="sectionModalOpen" x-cloak class="fixed inset-0 z-[60] flex items-end md:items-center justify-center p-0 md:p-4 bg-black/60 backdrop-blur-xs">
         <div
@@ -604,9 +493,20 @@
                     </div>
 
                     <template x-for="(field, idx) in sectionForm.fields" :key="idx">
-                        <div class="p-2.5 rounded-xl vault-inner border vault-border space-y-2">
-                            <div class="flex flex-col sm:flex-row gap-2">
-                                <input type="text" :name="`fields[${idx}][key]`" x-model="field.key" required placeholder="Property Name (e.g. Phone, API Key)" class="sm:w-2/5 px-2.5 py-1.5 rounded-lg vault-surface border vault-border text-xs vault-text">
+                        <div
+                            draggable="true"
+                            @dragstart="startSectionFieldDrag(idx, $event)"
+                            @dragover.prevent="dragOverFieldIdx = idx"
+                            @drop.prevent="dropSectionField(idx)"
+                            @dragend="dragFieldIdx = null; dragOverFieldIdx = null"
+                            :class="dragOverFieldIdx === idx && dragFieldIdx !== idx ? 'ring-1 ring-indigo-400/60' : ''"
+                            class="p-2.5 rounded-xl vault-inner border vault-border space-y-2 transition"
+                        >
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                                <span title="Drag to reorder" class="hidden sm:inline-flex vault-text-muted hover:vault-text cursor-grab active:cursor-grabbing shrink-0">
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor"><path d="M7 4a1.5 1.5 0 110 3 1.5 1.5 0 010-3zm6 0a1.5 1.5 0 110 3 1.5 1.5 0 010-3zM7 8.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3zm6 0a1.5 1.5 0 110 3 1.5 1.5 0 010-3zM7 13a1.5 1.5 0 110 3 1.5 1.5 0 010-3zm6 0a1.5 1.5 0 110 3 1.5 1.5 0 010-3z"/></svg>
+                                </span>
+                                <input type="text" :name="`fields[${idx}][key]`" x-model="field.key" placeholder="Property Name (optional, e.g. Phone, API Key)" class="sm:w-2/5 px-2.5 py-1.5 rounded-lg vault-surface border vault-border text-xs vault-text">
                                 <input :type="field.is_secret ? 'password' : 'text'" :name="`fields[${idx}][value]`" x-model="field.value" :placeholder="(sectionIsEdit && field.is_secret) ? 'Leave blank to keep existing secret' : 'Value'" class="flex-1 px-2.5 py-1.5 rounded-lg vault-surface border vault-border text-xs vault-text font-mono">
                             </div>
                             <div class="flex items-center justify-between text-[11px]">
@@ -614,7 +514,15 @@
                                     <input type="checkbox" :name="`fields[${idx}][is_secret]`" value="1" x-model="field.is_secret" class="rounded text-indigo-500">
                                     <span>Encrypt &amp; Mask as Secret</span>
                                 </label>
-                                <button type="button" @click="removeSectionField(idx)" x-show="sectionForm.fields.length > 1" class="text-rose-400 hover:underline cursor-pointer">Remove</button>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" @click="moveSectionField(idx, -1)" :disabled="idx === 0" title="Move Up" class="inline-flex items-center gap-0.5 vault-text-muted hover:vault-text disabled:opacity-25 cursor-pointer disabled:cursor-default">
+                                        <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" /></svg>
+                                    </button>
+                                    <button type="button" @click="moveSectionField(idx, 1)" :disabled="idx === sectionForm.fields.length - 1" title="Move Down" class="inline-flex items-center gap-0.5 vault-text-muted hover:vault-text disabled:opacity-25 cursor-pointer disabled:cursor-default">
+                                        <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                                    </button>
+                                    <button type="button" @click="removeSectionField(idx)" class="text-rose-400 hover:underline cursor-pointer">Remove</button>
+                                </div>
                             </div>
                         </div>
                     </template>
@@ -628,172 +536,6 @@
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" @click="sectionModalOpen = false" class="px-4 py-2 rounded-xl text-xs font-medium vault-text-secondary hover:vault-text cursor-pointer">Cancel</button>
                     <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold vault-btn cursor-pointer">Save Object</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    {{-- Attach Existing Client Modal --}}
-    <div x-show="attachPartnerModalOpen" x-cloak class="fixed inset-0 z-[60] flex items-end md:items-center justify-center p-0 md:p-4 bg-black/60 backdrop-blur-xs">
-        <div
-            @click.outside="attachPartnerModalOpen = false"
-            style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));"
-            class="w-full max-w-md vault-surface border vault-border rounded-t-2xl md:rounded-2xl p-6 md:pb-6 space-y-4"
-        >
-            <div class="w-10 h-1 rounded-full bg-zinc-600/50 mx-auto md:hidden"></div>
-            <div class="flex items-center justify-between">
-                <h2 class="text-base font-semibold vault-text">Attach Existing Client / Partner</h2>
-                <button @click="attachPartnerModalOpen = false" class="vault-text-secondary hover:vault-text cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center -mr-2">&times;</button>
-            </div>
-
-            <form action="{{ route('spaces.entries.attach-partner', [$space, $entry]) }}" method="POST" class="space-y-4">
-                @csrf
-                <div>
-                    <label class="block text-xs font-medium vault-text-secondary mb-1.5">Select Client / Partner from {{ $space->name }}</label>
-                    <x-select
-                        name="partner_id"
-                        placeholder="Choose a client..."
-                        :options="$linkablePartners->mapWithKeys(fn ($p) => [$p->id => $p->name . ($p->role ? ' (' . $p->role . ')' : '')])->all()"
-                    />
-                </div>
-
-                <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" @click="attachPartnerModalOpen = false" class="px-4 py-2 rounded-xl text-xs font-medium vault-text-secondary hover:vault-text cursor-pointer">Cancel</button>
-                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold vault-btn cursor-pointer">Attach Client</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    {{-- Quick Add Client / Partner Modal (pre-linked to this Entry) --}}
-    <div x-show="partnerModalOpen" x-cloak class="fixed inset-0 z-[60] flex items-end md:items-center justify-center p-0 md:p-4 bg-black/60 backdrop-blur-xs">
-        <div
-            @click.outside="partnerModalOpen = false"
-            style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));"
-            class="w-full max-w-lg vault-surface border vault-border rounded-t-2xl md:rounded-2xl p-6 md:pb-6 space-y-4 max-h-[90dvh] overflow-y-auto"
-        >
-            <div class="w-10 h-1 rounded-full bg-zinc-600/50 mx-auto md:hidden"></div>
-            <div class="flex items-center justify-between">
-                <h2 class="text-base font-semibold vault-text">Add Client to {{ $entry->title }}</h2>
-                <button @click="partnerModalOpen = false" class="vault-text-secondary hover:vault-text cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center -mr-2">&times;</button>
-            </div>
-
-            <form action="{{ route('spaces.partners.store', $space) }}" method="POST" class="space-y-4">
-                @csrf
-                <input type="hidden" name="entry_id" value="{{ $entry->id }}">
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-medium vault-text-secondary mb-1">Client / Contact Name</label>
-                        <input type="text" name="name" required class="w-full px-3 py-2 rounded-xl vault-input text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium vault-text-secondary mb-1">Role / Company</label>
-                        <input type="text" name="role" placeholder="Client, Founder..." class="w-full px-3 py-2 rounded-xl vault-input text-sm">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-medium vault-text-secondary mb-1">Phone</label>
-                        <input type="text" name="phone" class="w-full px-3 py-2 rounded-xl vault-input text-sm font-mono">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium vault-text-secondary mb-1">Email</label>
-                        <input type="email" name="email" class="w-full px-3 py-2 rounded-xl vault-input text-sm">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-medium vault-text-secondary mb-1">Address</label>
-                    <input type="text" name="address" class="w-full px-3 py-2 rounded-xl vault-input text-sm">
-                </div>
-
-                <div>
-                    <label class="block text-xs font-medium vault-text-secondary mb-1">Notes</label>
-                    <textarea name="notes" rows="2" class="w-full px-3 py-2 rounded-xl vault-input text-sm"></textarea>
-                </div>
-
-                <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" @click="partnerModalOpen = false" class="px-4 py-2 rounded-xl text-xs font-medium vault-text-secondary hover:vault-text cursor-pointer">Cancel</button>
-                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold vault-btn cursor-pointer">Save Client</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    {{-- Quick Add Credential Modal (pre-linked to this Entry) --}}
-    <div x-show="credModalOpen" x-cloak class="fixed inset-0 z-[60] flex items-end md:items-center justify-center p-0 md:p-4 bg-black/60 backdrop-blur-xs">
-        <div
-            @click.outside="credModalOpen = false"
-            style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));"
-            class="w-full max-w-lg vault-surface border vault-border rounded-t-2xl md:rounded-2xl p-6 md:pb-6 space-y-4 max-h-[90dvh] overflow-y-auto"
-        >
-            <div class="w-10 h-1 rounded-full bg-zinc-600/50 mx-auto md:hidden"></div>
-            <div class="flex items-center justify-between">
-                <h2 class="text-base font-semibold vault-text">Link Credential to {{ $entry->title }}</h2>
-                <button @click="credModalOpen = false" class="vault-text-secondary hover:vault-text cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center -mr-2">&times;</button>
-            </div>
-
-            <form action="{{ route('spaces.credentials.store', $space) }}" method="POST" class="space-y-4">
-                @csrf
-                <input type="hidden" name="entry_id" value="{{ $entry->id }}">
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-medium vault-text-secondary mb-1">Label</label>
-                        <input type="text" name="label" x-model="credForm.label" required placeholder="e.g. Payment Gateway API" class="w-full px-3 py-2 rounded-xl vault-input text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium vault-text-secondary mb-1">Type</label>
-                        <x-select
-                            name="credential_type"
-                            x-model="credForm.credential_type"
-                            placeholder=""
-                            :options="$space->allCredentialTypeOptions()"
-                        />
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 gap-4" :class="credForm.credential_type === 'database' ? 'sm:grid-cols-2' : ''">
-                    <div>
-                        <label class="block text-xs font-medium vault-text-secondary mb-1">Host or URL</label>
-                        <input type="text" name="host_or_url" x-model="credForm.host_or_url" placeholder="https://..." class="w-full px-3 py-2 rounded-xl vault-input text-sm font-mono">
-                    </div>
-                    <div x-show="credForm.credential_type === 'database'" x-cloak>
-                        <label class="block text-xs font-medium vault-text-secondary mb-1">Database Name</label>
-                        <input type="text" name="database_name" x-model="credForm.database_name" class="w-full px-3 py-2 rounded-xl vault-input text-sm font-mono">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-medium vault-text-secondary mb-1">Username</label>
-                        <input type="text" name="username" x-model="credForm.username" class="w-full px-3 py-2 rounded-xl vault-input text-sm font-mono">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium vault-text-secondary mb-1">Password</label>
-                        <x-password-input name="password" x-model="credForm.password" class="px-3 py-2 font-mono" />
-                    </div>
-                </div>
-
-                <div class="space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-medium vault-text-secondary">Extra Encrypted Fields (optional)</span>
-                        <button type="button" @click="addExtraRow()" class="text-xs text-indigo-400 hover:text-indigo-300 cursor-pointer">+ Add field</button>
-                    </div>
-                    <template x-for="(row, idx) in credForm.extraRows" :key="idx">
-                        <div class="flex items-center gap-2">
-                            <input type="text" x-model="row.key" placeholder="Key (e.g. api_key)" class="w-1/3 px-2.5 py-1.5 rounded-lg vault-input text-xs">
-                            <input type="text" :name="row.key ? `extra_data[${row.key}]` : ''" x-model="row.value" placeholder="Value" class="flex-1 px-2.5 py-1.5 rounded-lg vault-input text-xs">
-                            <button type="button" @click="removeExtraRow(idx)" class="text-rose-400 px-2 text-xs cursor-pointer">&times;</button>
-                        </div>
-                    </template>
-                </div>
-
-                <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" @click="credModalOpen = false" class="px-4 py-2 rounded-xl text-xs font-medium vault-text-secondary hover:vault-text cursor-pointer">Cancel</button>
-                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold vault-btn cursor-pointer">Save Credential</button>
                 </div>
             </form>
         </div>

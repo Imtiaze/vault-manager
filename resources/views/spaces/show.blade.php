@@ -3,9 +3,6 @@
 @section('title', $space->name . ' — Vault Manage')
 
 @section('space_actions')
-    <a href="{{ route('spaces.credentials.index', $space) }}" class="px-3 py-1.5 rounded-lg text-xs font-medium vault-btn">
-        Credentials ({{ $space->credentials_count }})
-    </a>
     <a href="{{ route('spaces.entries.index', $space) }}" class="px-3 py-1.5 rounded-lg text-xs font-medium vault-btn">
         Entries ({{ $space->entries_count }})
     </a>
@@ -23,28 +20,12 @@
                 <div class="mt-1 text-2xl font-semibold vault-text">{{ $space->entries_count }}</div>
             </a>
         @endif
-        @if ($space->hasModule('credentials'))
-            <a href="{{ route('spaces.credentials.index', $space) }}" class="vault-surface border vault-border hover:border-[#3B4252] rounded-xl p-4 transition">
-                <div class="text-xs vault-text-secondary">Credentials</div>
-                <div class="mt-1 text-2xl font-semibold vault-text">{{ $space->credentials_count }}</div>
-            </a>
-        @endif
         @if ($space->hasModule('bank_accounts'))
             <a href="{{ route('spaces.bank-accounts.index', $space) }}" class="vault-surface border vault-border hover:border-[#3B4252] rounded-xl p-4 transition">
                 <div class="text-xs vault-text-secondary">Bank Accounts</div>
                 <div class="mt-1 text-2xl font-semibold vault-text">{{ $space->bank_accounts_count }}</div>
             </a>
         @endif
-        @if ($space->hasModule('partners'))
-            <a href="{{ route('spaces.partners.index', $space) }}" class="vault-surface border vault-border hover:border-[#3B4252] rounded-xl p-4 transition">
-                <div class="text-xs vault-text-secondary">Partners &amp; Team</div>
-                <div class="mt-1 text-2xl font-semibold vault-text">{{ $space->partners_count }}</div>
-            </a>
-        @endif
-        <div class="vault-surface border vault-border rounded-xl p-4">
-            <div class="text-xs vault-text-secondary">Space Attachments</div>
-            <div class="mt-1 text-2xl font-semibold vault-text">{{ $space->attachments_count }}</div>
-        </div>
     </div>
 
     {{-- Quick Reference: Entries & Metadata (Blink-of-an-eye + 1-click Copy) --}}
@@ -137,12 +118,5 @@
         </section>
     @endif
 
-    {{-- Space-level Attachments --}}
-    @include('partials.attachments', [
-        'attachableType' => 'space',
-        'attachableId' => $space->id,
-        'attachments' => $space->attachments,
-        'title' => 'Space Documents & Files',
-    ])
 </div>
 @endsection

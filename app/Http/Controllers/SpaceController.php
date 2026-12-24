@@ -126,6 +126,92 @@ class SpaceController extends Controller
         return back()->with('status', 'Space status updated.');
     }
 
+    public function storeEntrySection(Request $request, Space $space): RedirectResponse|JsonResponse
+    {
+        $validated = $request->validate([
+            'label' => ['required', 'string', 'max:50'],
+            'fields' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $label = trim($validated['label']);
+        $baseSlug = Str::slug($label, '_') ?: 'section';
+        $existingKeys = array_keys($space->allEntryTypeOptions());
+        $slug = $baseSlug;
+        $counter = 2;
+        while (in_array($slug, $existingKeys, true)) {
+            $slug = "{$baseSlug}_{$counter}";
+            $counter++;
+        }
+
+        $customTypes = is_array($space->custom_entry_types) ? $space->custom_entry_types : [];
+        $customTypes[] = [
+            'slug' => $slug,
+            'label' => $label,
+        ];
+
+        $templates = is_array($space->field_templates) ? $space->field_templates : [];
+        $rawFields = trim((string) ($validated['fields'] ?? ''));
+        if ($rawFields !== '') {
+            $parsed = array_values(array_filter(array_map(
+                fn (string $f) => Str::slug(trim($f), '_'),
+                explode(',', $rawFields)
+            )));
+            if ($parsed !== []) {
+                $templates[$slug] = $parsed;
+            }
+        }
+
+        $space->update([
+            'custom_entry_types' => $customTypes,
+            'field_templates' => $templates,
+        ]);
+
+        $this->logger->log(ActivityAction::Updated, $space, spaceId: $space->id);
+
+        if ($request->expectsJson()) {
+            return response()->json(['slug' => $slug, 'label' => $label], 201);
+        }
+
+        return redirect()
+            ->route('spaces.entries.index', [$space, 'type' => $slug])
+            ->with('status', "Section '{$label}' added.");
+    }
+
+    public function updateEntrySection(Request $request, Space $space, string $slug): RedirectResponse|JsonResponse
+    {
+        $validated = $request->validate([
+            'label' => ['required', 'string', 'max:50'],
+        ]);
+
+        $label = trim($validated['label']);
+        $customTypes = is_array($space->custom_entry_types) ? $space->custom_entry_types : [];
+        $updated = false;
+
+        foreach ($customTypes as $idx => $row) {
+            if (($row['slug'] ?? null) === $slug) {
+                $customTypes[$idx]['label'] = $label;
+                $updated = true;
+                break;
+            }
+        }
+
+        if (! $updated) {
+            $customTypes[] = [
+                'slug' => $slug,
+                'label' => $label,
+            ];
+        }
+
+        $space->update(['custom_entry_types' => array_values($customTypes)]);
+        $this->logger->log(ActivityAction::Updated, $space, spaceId: $space->id);
+
+        if ($request->expectsJson()) {
+            return response()->json(['slug' => $slug, 'label' => $label]);
+        }
+
+        return back()->with('status', "Section renamed to '{$label}'.");
+    }
+
     public function destroy(Request $request, Space $space): RedirectResponse|JsonResponse
     {
         $space->delete();
