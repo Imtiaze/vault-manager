@@ -136,7 +136,12 @@ class EntryController extends Controller
 
     public function update(UpdateEntryRequest $request, Space $space, Entry $entry): RedirectResponse|JsonResponse
     {
-        $entry->update($request->validated());
+        $data = $request->validated();
+        if (! array_key_exists('metadata', $data)) {
+            $data['metadata'] = null;
+        }
+
+        $entry->update($data);
         $this->logger->log(ActivityAction::Updated, $entry, spaceId: $space->id);
 
         if ($request->expectsJson()) {

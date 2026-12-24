@@ -135,6 +135,13 @@ class SpaceModuleTest extends TestCase
             ->assertOk()
             ->assertSee('Laracasts Architecture');
 
+        // Updating an entry after removing all metadata fields clears metadata
+        $this->putJson("/spaces/{$courses->slug}/entries/{$entry->id}", [
+            'title' => 'Laracasts Architecture',
+            'type' => EntryType::Course->value,
+        ])->assertOk();
+        $this->assertNull($entry->fresh()->metadata);
+
         // Attach and detach an existing credential
         $cred = \App\Models\Credential::create([
             'space_id' => $courses->id,
