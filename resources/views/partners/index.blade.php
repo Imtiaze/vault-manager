@@ -10,11 +10,11 @@
         modalOpen: false,
         isEdit: false,
         actionUrl: '{{ route('spaces.partners.store', $space) }}',
-        form: { name: '', role: '', phone: '', email: '', nid_or_voter_id: '', notes: '', socialRows: [] },
+        form: { entry_id: '', name: '', role: '', phone: '', email: '', address: '', nid_or_voter_id: '', notes: '', socialRows: [] },
         openCreate() {
             this.isEdit = false;
             this.actionUrl = '{{ route('spaces.partners.store', $space) }}';
-            this.form = { name: '', role: '', phone: '', email: '', nid_or_voter_id: '', notes: '', socialRows: [] };
+            this.form = { entry_id: '', name: '', role: '', phone: '', email: '', address: '', nid_or_voter_id: '', notes: '', socialRows: [] };
             this.modalOpen = true;
         },
         openEdit(url, partner) {
@@ -22,10 +22,12 @@
             this.actionUrl = url;
             const links = partner.social_links ?? {};
             this.form = {
+                entry_id: partner.entry_id ? String(partner.entry_id) : '',
                 name: partner.name ?? '',
                 role: partner.role ?? '',
                 phone: partner.phone ?? '',
                 email: partner.email ?? '',
+                address: partner.address ?? '',
                 nid_or_voter_id: '',
                 notes: partner.notes ?? '',
                 socialRows: Object.entries(links).map(([key, value]) => ({ key, value: String(value ?? '') })),
@@ -66,11 +68,16 @@
                     <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
                         <div class="space-y-1.5">
                             <div class="flex items-center gap-2.5 flex-wrap">
-                                <h3 class="text-base font-semibold vault-text">{{ $partner->name }}</h3>
+                                <a href="{{ route('spaces.partners.show', [$space, $partner]) }}" class="text-base font-semibold vault-text hover:underline">{{ $partner->name }}</a>
                                 @if ($partner->role)
                                     <span class="px-2 py-0.5 rounded-md text-[11px] vault-inner vault-text-secondary border vault-border">
                                         {{ $partner->role }}
                                     </span>
+                                @endif
+                                @if ($partner->entry)
+                                    <a href="{{ route('spaces.entries.show', [$space, $partner->entry]) }}" class="px-2 py-0.5 rounded-md text-[11px] vault-inner vault-text-secondary border vault-border hover:vault-text">
+                                        Project: {{ $partner->entry->title }}
+                                    </a>
                                 @endif
                             </div>
 
@@ -95,6 +102,10 @@
                                 </div>
                             @endif
 
+                            @if ($partner->address)
+                                <p class="text-xs vault-text-secondary">Address: {{ $partner->address }}</p>
+                            @endif
+
                             @if ($partner->notes)
                                 <p class="text-xs vault-text-secondary pt-1">{{ $partner->notes }}</p>
                             @endif
@@ -112,6 +123,13 @@
                                 <span x-show="loading" x-cloak>Loading...</span>
                                 <span x-show="!loading && revealed" x-cloak x-text="`Hide (${countdown}s)`"></span>
                             </button>
+
+                            <a
+                                href="{{ route('spaces.partners.show', [$space, $partner]) }}"
+                                class="px-2.5 py-1.5 rounded-lg vault-btn"
+                            >
+                                Details &rarr;
+                            </a>
 
                             <button
                                 @click="openEdit('{{ route('spaces.partners.update', [$space, $partner]) }}', @js($partner))"
@@ -187,6 +205,16 @@
                     </div>
                 </div>
 
+                <div>
+                    <label class="block text-xs font-medium vault-text-secondary mb-1">Linked Project / Entry (optional)</label>
+                    <x-select
+                        name="entry_id"
+                        x-model="form.entry_id"
+                        placeholder="— Space-level partner —"
+                        :options="$entries->mapWithKeys(fn ($e) => [$e->id => $e->title . ' (' . $e->typeLabel($space) . ')'])->all()"
+                    />
+                </div>
+
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-medium vault-text-secondary mb-1">Phone</label>
@@ -196,6 +224,11 @@
                         <label class="block text-xs font-medium vault-text-secondary mb-1">Email</label>
                         <input type="email" name="email" x-model="form.email" class="w-full px-3 py-2 rounded-xl vault-input text-sm">
                     </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium vault-text-secondary mb-1">Address</label>
+                    <input type="text" name="address" x-model="form.address" class="w-full px-3 py-2 rounded-xl vault-input text-sm">
                 </div>
 
                 <div>

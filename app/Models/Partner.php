@@ -14,10 +14,12 @@ class Partner extends Model
 
     protected $fillable = [
         'space_id',
+        'entry_id',
         'name',
         'role',
         'phone',
         'email',
+        'address',
         'nid_or_voter_id',
         'social_links',
         'notes',
@@ -38,6 +40,11 @@ class Partner extends Model
     public function space(): BelongsTo
     {
         return $this->belongsTo(Space::class);
+    }
+
+    public function entry(): BelongsTo
+    {
+        return $this->belongsTo(Entry::class);
     }
 
     public function attachments(): MorphMany

@@ -75,6 +75,7 @@ class Space extends Model
         return match ($this->slug) {
             'courses' => [
                 \App\Enums\EntryType::Course,
+                \App\Enums\EntryType::Subscription,
                 \App\Enums\EntryType::Document,
                 \App\Enums\EntryType::Link,
                 \App\Enums\EntryType::Note,
@@ -83,11 +84,15 @@ class Space extends Model
                 \App\Enums\EntryType::Document,
                 \App\Enums\EntryType::Asset,
                 \App\Enums\EntryType::Utility,
+                \App\Enums\EntryType::Subscription,
+                \App\Enums\EntryType::WorkLog,
                 \App\Enums\EntryType::Link,
                 \App\Enums\EntryType::Note,
             ],
             default => [
                 \App\Enums\EntryType::Project,
+                \App\Enums\EntryType::Subscription,
+                \App\Enums\EntryType::WorkLog,
                 \App\Enums\EntryType::Document,
                 \App\Enums\EntryType::Asset,
                 \App\Enums\EntryType::Link,
@@ -155,6 +160,9 @@ class Space extends Model
     public function resolvedFieldTemplates(): array
     {
         $templates = [
+            'project' => ['github_url', 'task_management_tool', 'task_management_url', 'client', 'environment'],
+            'subscription' => ['plan', 'billing_cycle', 'cost', 'renewal_date', 'status'],
+            'work_log' => ['log_date', 'project_or_client', 'status', 'hours'],
             'document' => ['id_no', 'issue_date', 'expiry_date'],
             'asset' => ['serial_or_reg_no', 'purchase_date', 'warranty_until'],
             'utility' => ['account_no', 'provider'],

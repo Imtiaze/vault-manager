@@ -22,7 +22,7 @@ class PartnerController extends Controller
     public function index(Request $request, Space $space): View|JsonResponse
     {
         $partners = $space->partners()
-            ->with('attachments')
+            ->with(['attachments', 'entry:id,title,type'])
             ->orderBy('name')
             ->get();
 
@@ -30,7 +30,24 @@ class PartnerController extends Controller
             return response()->json(['partners' => $partners]);
         }
 
-        return view('partners.index', compact('space', 'partners'));
+        $entries = $space->entries()->orderBy('title')->get(['id', 'title', 'type']);
+
+        return view('partners.index', compact('space', 'partners', 'entries'));
+    }
+
+    public function show(Request $request, Space $space, Partner $partner): View|JsonResponse
+    {
+        $partner->load([
+            'attachments',
+            'entry.credentials' => fn ($q) => $q->orderBy('label'),
+            'entry.attachments' => fn ($q) => $q->latest(),
+        ]);
+
+        if ($request->expectsJson()) {
+            return response()->json(['partner' => $partner]);
+        }
+
+        return view('partners.show', compact('space', 'partner'));
     }
 
     public function store(StorePartnerRequest $request, Space $space): RedirectResponse|JsonResponse

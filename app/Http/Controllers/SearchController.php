@@ -39,6 +39,7 @@ class SearchController extends Controller
                             ->orWhere('url', 'like', $like)
                             ->orWhere('notes', 'like', $like)
                             ->orWhere('metadata', 'like', $like)
+                            ->orWhere('sections', 'like', $like)
                             ->orWhereHas('space', fn (Builder $s) => $s->where('name', 'like', $like));
                     });
                 }

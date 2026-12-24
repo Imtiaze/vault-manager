@@ -38,6 +38,7 @@ Route::middleware('auth')->group(function (): void {
     Route::scopeBindings()->group(function (): void {
         // Partners
         Route::get('/spaces/{space:slug}/partners', [PartnerController::class, 'index'])->name('spaces.partners.index');
+        Route::get('/spaces/{space:slug}/partners/{partner}', [PartnerController::class, 'show'])->name('spaces.partners.show');
         Route::post('/spaces/{space:slug}/partners', [PartnerController::class, 'store'])->name('spaces.partners.store');
         Route::match(['put', 'patch'], '/spaces/{space:slug}/partners/{partner}', [PartnerController::class, 'update'])->name('spaces.partners.update');
         Route::delete('/spaces/{space:slug}/partners/{partner}', [PartnerController::class, 'destroy'])->name('spaces.partners.destroy');
@@ -48,6 +49,11 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/spaces/{space:slug}/entries', [EntryController::class, 'store'])->name('spaces.entries.store');
         Route::post('/spaces/{space:slug}/entries/{entry}/attach-credential', [EntryController::class, 'attachCredential'])->name('spaces.entries.attach-credential');
         Route::delete('/spaces/{space:slug}/entries/{entry}/detach-credential/{credential}', [EntryController::class, 'detachCredential'])->name('spaces.entries.detach-credential');
+        Route::post('/spaces/{space:slug}/entries/{entry}/attach-partner', [EntryController::class, 'attachPartner'])->name('spaces.entries.attach-partner');
+        Route::delete('/spaces/{space:slug}/entries/{entry}/detach-partner/{partner}', [EntryController::class, 'detachPartner'])->name('spaces.entries.detach-partner');
+        Route::post('/spaces/{space:slug}/entries/{entry}/sections', [EntryController::class, 'storeSection'])->name('spaces.entries.sections.store');
+        Route::put('/spaces/{space:slug}/entries/{entry}/sections/{sectionId}', [EntryController::class, 'updateSection'])->name('spaces.entries.sections.update');
+        Route::delete('/spaces/{space:slug}/entries/{entry}/sections/{sectionId}', [EntryController::class, 'destroySection'])->name('spaces.entries.sections.destroy');
         Route::match(['put', 'patch'], '/spaces/{space:slug}/entries/{entry}', [EntryController::class, 'update'])->name('spaces.entries.update');
         Route::patch('/spaces/{space:slug}/entries/{entry}/toggle-pin', [EntryController::class, 'togglePin'])->name('spaces.entries.toggle-pin');
         Route::delete('/spaces/{space:slug}/entries/{entry}', [EntryController::class, 'destroy'])->name('spaces.entries.destroy');
@@ -71,6 +77,7 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/credentials/{credential}/reveal', [CredentialController::class, 'reveal'])->name('credentials.reveal');
     Route::post('/credentials/{credential}/copy', [CredentialController::class, 'copy'])->name('credentials.copy');
     Route::post('/bank-accounts/{bankAccount}/reveal', [BankAccountController::class, 'reveal'])->name('bank-accounts.reveal');
+    Route::post('/entries/{entry}/sections/{sectionId}/reveal', [EntryController::class, 'revealSection'])->name('entries.sections.reveal');
 
     // Polymorphic attachments & authenticated private streaming
     Route::post('/attachments', [AttachmentController::class, 'store'])->name('attachments.store');

@@ -1,5 +1,5 @@
 <div
-    class="fixed top-[calc(4rem+env(safe-area-inset-top))] inset-x-4 md:top-auto md:left-auto md:bottom-6 md:right-5 md:max-w-sm md:w-full z-50 flex flex-col gap-2 pointer-events-none"
+    class="fixed top-[calc(4rem+env(safe-area-inset-top))] inset-x-4 md:top-auto md:left-auto md:bottom-6 md:right-5 md:max-w-sm md:w-full z-[70] flex flex-col gap-2 pointer-events-none"
     aria-live="polite"
 >
     <template x-for="item in $store.toast.items" :key="item.id">

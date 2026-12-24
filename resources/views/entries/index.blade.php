@@ -91,6 +91,11 @@
                                         {{ $entry->attachments->count() }} {{ Str::plural('file', $entry->attachments->count()) }}
                                     </a>
                                 @endif
+                                @if (!empty($entry->sections))
+                                    <a href="{{ route('spaces.entries.show', [$space, $entry]) }}" class="px-2 py-0.5 rounded-md text-[11px] vault-inner vault-text-secondary border vault-border hover:vault-text">
+                                        {{ count($entry->sections) }} {{ Str::plural('object', count($entry->sections)) }}
+                                    </a>
+                                @endif
                                 @if (!empty($meta['platform']))
                                     <span class="px-2 py-0.5 rounded-md text-[11px] vault-inner vault-text-secondary border vault-border">
                                         {{ $meta['platform'] }}
@@ -179,11 +184,18 @@
                             @foreach ($extraMeta as $mKey => $mVal)
                                 @php
                                     $valStr = is_array($mVal) ? json_encode($mVal) : (string) $mVal;
+                                    $isUrl = str_starts_with($valStr, 'http://') || str_starts_with($valStr, 'https://');
                                 @endphp
                                 <div class="px-3 py-2 rounded-lg vault-inner border vault-border text-xs flex items-start justify-between gap-2">
                                     <div class="min-w-0">
                                         <div class="text-[10px] uppercase tracking-wider vault-text-muted">{{ str_replace('_', ' ', $mKey) }}</div>
-                                        <div class="vault-text font-medium break-words mt-0.5">{{ $valStr }}</div>
+                                        @if ($isUrl)
+                                            <a href="{{ $valStr }}" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:underline font-medium break-all mt-0.5 block">
+                                                {{ $valStr }} &#8599;
+                                            </a>
+                                        @else
+                                            <div class="vault-text font-medium break-words mt-0.5">{{ $valStr }}</div>
+                                        @endif
                                     </div>
                                     <button
                                         type="button"
@@ -193,6 +205,31 @@
                                         Copy
                                     </button>
                                 </div>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    {{-- Linked Credentials & Clients Summary (1-glance view without exposing secrets) --}}
+                    @if ($entry->credentials->isNotEmpty() || $entry->partners->isNotEmpty())
+                        <div class="pt-2 border-t vault-border flex flex-wrap items-center gap-1.5 text-[11px]">
+                            <span class="vault-text-muted mr-1">Connected:</span>
+                            @foreach ($entry->partners as $linkedPartner)
+                                <a
+                                    href="{{ route('spaces.entries.show', [$space, $entry]) }}"
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg vault-inner border vault-border hover:border-[#3B4252] transition"
+                                >
+                                    <span class="vault-text-muted">Client:</span>
+                                    <span class="vault-text font-medium">{{ $linkedPartner->name }}</span>
+                                </a>
+                            @endforeach
+                            @foreach ($entry->credentials as $linkedCred)
+                                <a
+                                    href="{{ route('spaces.entries.show', [$space, $entry]) }}"
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg vault-inner border vault-border hover:border-[#3B4252] transition"
+                                >
+                                    <span class="vault-text-muted">{{ $linkedCred->typeLabel($space) }}:</span>
+                                    <span class="vault-text font-medium">{{ $linkedCred->label }}</span>
+                                </a>
                             @endforeach
                         </div>
                     @endif

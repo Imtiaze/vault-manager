@@ -371,6 +371,447 @@ Alpine.data('bankAccountCard', (revealUrl) => ({
     },
 }));
 
+Alpine.data('sectionCard', (revealUrl) => ({
+    revealed: false,
+    loading: false,
+    countdown: 0,
+    timerId: null,
+    revealedValues: {},
+
+    async reveal() {
+        if (this.revealed) {
+            this.mask();
+            return;
+        }
+
+        this.loading = true;
+        try {
+            const data = await vaultFetch(revealUrl);
+            const map = {};
+            (data.fields || []).forEach((f, idx) => {
+                map[idx] = f.value ?? '';
+            });
+            this.revealedValues = map;
+            this.revealed = true;
+            this.startCountdown();
+        } catch (err) {
+            Alpine.store('toast').show(err.message || 'Failed to reveal section.', 'error');
+        } finally {
+            this.loading = false;
+        }
+    },
+
+    async copyField(idx, staticValue, isSecret, label) {
+        if (!isSecret) {
+            await window.vaultCopy(staticValue, label);
+            return;
+        }
+
+        if (!this.revealed) {
+            await this.reveal();
+        }
+
+        await window.vaultCopy(this.revealedValues[idx] ?? '', label);
+    },
+
+    startCountdown() {
+        this.stopCountdown();
+        this.countdown = 30;
+        this.timerId = setInterval(() => {
+            this.countdown -= 1;
+            if (this.countdown <= 0) {
+                this.mask();
+            }
+        }, 1000);
+    },
+
+    stopCountdown() {
+        if (this.timerId) {
+            clearInterval(this.timerId);
+            this.timerId = null;
+        }
+    },
+
+    mask() {
+        this.stopCountdown();
+        this.revealed = false;
+        this.countdown = 0;
+        this.revealedValues = {};
+    },
+}));
+
+Alpine.data('visualTreeMap', (entryId = 'default') => ({
+    observer: null,
+    storageKey: `vault_map_pos_${entryId}`,
+    positions: {},
+    dragging: null,
+    isFullscreen: false,
+    pushedHistory: false,
+
+    init() {
+        try {
+            this.positions = JSON.parse(localStorage.getItem(this.storageKey) || '{}') || {};
+        } catch (_) {
+            this.positions = {};
+        }
+
+        this.$nextTick(() => {
+            this.layoutRadial();
+            this.applyPositions();
+            this.drawLines();
+            this.bindDrag();
+        });
+        setTimeout(() => {
+            this.layoutRadial();
+            this.applyPositions();
+            this.drawLines();
+        }, 120);
+        window.addEventListener('resize', () => {
+            this.layoutRadial();
+            this.applyPositions();
+            this.drawLines();
+        });
+        window.addEventListener('popstate', () => {
+            if (this.isFullscreen) {
+                this.isFullscreen = false;
+                this.pushedHistory = false;
+                document.body.style.overflow = '';
+                this.$nextTick(() => {
+                    this.layoutRadial();
+                    this.applyPositions();
+                    this.drawLines();
+                });
+                setTimeout(() => this.drawLines(), 60);
+            }
+        });
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && this.isFullscreen) {
+                this.exitFullscreen();
+            }
+        });
+
+        if (window.ResizeObserver && this.$refs.canvas) {
+            this.observer = new ResizeObserver(() => this.drawLines());
+            this.observer.observe(this.$refs.canvas);
+        }
+    },
+
+    enterFullscreen() {
+        if (this.isFullscreen) return;
+        this.isFullscreen = true;
+        document.body.style.overflow = 'hidden';
+        if (!this.pushedHistory) {
+            history.pushState({ visualMapFullscreen: true }, '');
+            this.pushedHistory = true;
+        }
+        this.$nextTick(() => {
+            this.layoutRadial();
+            this.applyPositions();
+            this.drawLines();
+        });
+        setTimeout(() => this.drawLines(), 60);
+    },
+
+    exitFullscreen() {
+        if (!this.isFullscreen) return;
+        this.isFullscreen = false;
+        document.body.style.overflow = '';
+        if (this.pushedHistory) {
+            this.pushedHistory = false;
+            history.back();
+        }
+        this.$nextTick(() => {
+            this.layoutRadial();
+            this.applyPositions();
+            this.drawLines();
+        });
+        setTimeout(() => this.drawLines(), 60);
+    },
+
+    toggleFullscreen() {
+        if (this.isFullscreen) {
+            this.exitFullscreen();
+        } else {
+            this.enterFullscreen();
+        }
+    },
+
+    layoutRadial() {
+        const canvas = this.$refs.canvas;
+        if (!canvas || canvas.offsetParent === null) return;
+
+        const nodeEls = Array.from(canvas.querySelectorAll('[data-node-id]'));
+        if (!nodeEls.length) return;
+
+        const childrenMap = {};
+        let rootEl = null;
+
+        nodeEls.forEach((el) => {
+            const id = el.getAttribute('data-node-id');
+            const parentId = el.getAttribute('data-parent-node');
+            if (id === 'root' || !parentId) {
+                if (id === 'root') rootEl = el;
+                return;
+            }
+            if (!childrenMap[parentId]) childrenMap[parentId] = [];
+            childrenMap[parentId].push(el);
+        });
+
+        if (!rootEl) return;
+
+        // Compute max tree depth for sizing the radial canvas
+        const getDepth = (id, depth = 0) => {
+            const kids = childrenMap[id] || [];
+            if (!kids.length) return depth;
+            return Math.max(...kids.map((k) => getDepth(k.getAttribute('data-node-id'), depth + 1)));
+        };
+        const maxDepth = getDepth('root', 0);
+        const l1Kids = childrenMap['root'] || [];
+        const l1Count = l1Kids.length;
+
+        const parentBox = canvas.parentElement;
+        const availW = parentBox ? Math.max(300, parentBox.clientWidth - 24) : 640;
+        const availH = parentBox ? Math.max(320, parentBox.clientHeight - 24) : 480;
+
+        // Fit circular layout horizontally within availW so there is no horizontal scroll
+        const maxReachX = Math.max(120, availW / 2 - 110);
+        let r1X = 0;
+        let stepX = 0;
+        if (l1Count > 0) {
+            if (maxDepth <= 1) {
+                r1X = Math.min(Math.max(160, l1Count * 36), maxReachX);
+            } else {
+                r1X = Math.min(Math.max(145, l1Count * 30), maxReachX * 0.54);
+                stepX = Math.max(105, Math.min(170, (maxReachX - r1X) / (maxDepth - 1)));
+            }
+        }
+
+        const r1Y = l1Count > 0 ? Math.max(155, l1Count * 26) : 0;
+        const stepY = 145;
+        const reachY = l1Count > 0 ? r1Y + Math.max(0, maxDepth - 1) * stepY + 100 : 120;
+
+        const canvasW = availW;
+        const canvasH = Math.max(availH, reachY * 2);
+        const centerX = canvasW / 2;
+        const centerY = canvasH / 2;
+
+        canvas.style.width = `${canvasW}px`;
+        canvas.style.height = `${canvasH}px`;
+
+        const placeEl = (el, cx, cy) => {
+            el.style.position = 'absolute';
+            const maxLeft = Math.max(8, canvasW - el.offsetWidth - 8);
+            const left = Math.min(maxLeft, Math.max(8, Math.round(cx - el.offsetWidth / 2)));
+            const top = Math.max(8, Math.round(cy - el.offsetHeight / 2));
+            el.style.left = `${left}px`;
+            el.style.top = `${top}px`;
+        };
+
+        placeEl(rootEl, centerX, centerY);
+
+        const placeBranch = (parentId, angle, depth, rx, ry) => {
+            const kids = childrenMap[parentId] || [];
+            if (!kids.length) return;
+            const spread = kids.length > 1 ? Math.min(Math.PI * 0.55, (kids.length - 1) * 0.45) : 0;
+            kids.forEach((childEl, idx) => {
+                const offset = kids.length > 1 ? -spread / 2 + (spread * idx) / (kids.length - 1) : 0;
+                const childAngle = angle + offset;
+                const px = centerX + rx * Math.cos(childAngle);
+                const py = centerY + ry * Math.sin(childAngle);
+                placeEl(childEl, px, py);
+                placeBranch(
+                    childEl.getAttribute('data-node-id'),
+                    childAngle,
+                    depth + 1,
+                    rx + stepX,
+                    ry + stepY
+                );
+            });
+        };
+
+        l1Kids.forEach((childEl, idx) => {
+            const theta = -Math.PI / 2 + (2 * Math.PI * idx) / l1Count;
+            const px = centerX + r1X * Math.cos(theta);
+            const py = centerY + r1Y * Math.sin(theta);
+            placeEl(childEl, px, py);
+            placeBranch(childEl.getAttribute('data-node-id'), theta, 2, r1X + stepX, r1Y + stepY);
+        });
+    },
+
+    applyPositions() {
+        const canvas = this.$refs.canvas;
+        if (!canvas) return;
+        canvas.querySelectorAll('[data-node-id]').forEach((el) => {
+            const id = el.getAttribute('data-node-id');
+            const pos = this.positions[id];
+            if (pos && typeof pos.x === 'number' && typeof pos.y === 'number') {
+                el.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
+            } else {
+                el.style.transform = '';
+            }
+        });
+    },
+
+    resetLayout() {
+        this.positions = {};
+        localStorage.removeItem(this.storageKey);
+        this.layoutRadial();
+        this.applyPositions();
+        this.$nextTick(() => this.drawLines());
+    },
+
+    bindDrag() {
+        const canvas = this.$refs.canvas;
+        if (!canvas) return;
+
+        canvas.querySelectorAll('[data-node-id]').forEach((el) => {
+            el.style.touchAction = 'none';
+            el.addEventListener('pointerdown', (e) => {
+                if (e.target.closest('button, a, input, textarea, select')) {
+                    return;
+                }
+                const id = el.getAttribute('data-node-id');
+                const current = this.positions[id] || { x: 0, y: 0 };
+                this.dragging = {
+                    el,
+                    id,
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    origX: current.x,
+                    origY: current.y,
+                };
+                el.setPointerCapture(e.pointerId);
+                el.classList.add('ring-2', 'ring-indigo-400/50');
+            });
+
+            el.addEventListener('pointermove', (e) => {
+                if (!this.dragging || this.dragging.id !== el.getAttribute('data-node-id')) {
+                    return;
+                }
+                const nx = this.dragging.origX + (e.clientX - this.dragging.startX);
+                const ny = this.dragging.origY + (e.clientY - this.dragging.startY);
+                this.positions[this.dragging.id] = { x: nx, y: ny };
+                el.style.transform = `translate(${nx}px, ${ny}px)`;
+                this.drawLines();
+            });
+
+            const stopDrag = () => {
+                if (!this.dragging || this.dragging.id !== el.getAttribute('data-node-id')) {
+                    return;
+                }
+                el.classList.remove('ring-2', 'ring-indigo-400/50');
+                localStorage.setItem(this.storageKey, JSON.stringify(this.positions));
+                this.dragging = null;
+                this.drawLines();
+            };
+
+            el.addEventListener('pointerup', stopDrag);
+            el.addEventListener('pointercancel', stopDrag);
+        });
+    },
+
+    drawLines() {
+        const canvas = this.$refs.canvas;
+        const svg = this.$refs.svg;
+        if (!canvas || !svg || canvas.offsetParent === null) {
+            return;
+        }
+
+        const cRect = canvas.getBoundingClientRect();
+        const width = Math.max(canvas.scrollWidth, cRect.width);
+        const height = Math.max(canvas.scrollHeight, cRect.height);
+
+        svg.setAttribute('width', String(width));
+        svg.setAttribute('height', String(height));
+        svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+
+        while (svg.firstChild) {
+            svg.removeChild(svg.firstChild);
+        }
+
+        const svgNs = 'http://www.w3.org/2000/svg';
+
+        canvas.querySelectorAll('[data-parent-node]').forEach((childEl) => {
+            const parentId = childEl.getAttribute('data-parent-node');
+            const parentEl = canvas.querySelector(`[data-node-id="${parentId}"]`);
+            if (!parentEl) {
+                return;
+            }
+
+            const pRect = parentEl.getBoundingClientRect();
+            const chRect = childEl.getBoundingClientRect();
+
+            const pCenterX = pRect.left - cRect.left + pRect.width / 2;
+            const pCenterY = pRect.top - cRect.top + pRect.height / 2;
+            const chCenterX = chRect.left - cRect.left + chRect.width / 2;
+            const chCenterY = chRect.top - cRect.top + chRect.height / 2;
+            const dx = chCenterX - pCenterX;
+            const dy = chCenterY - pCenterY;
+
+            let x1, y1, cx1, cy1, cx2, cy2, x2, y2;
+
+            if (Math.abs(dx) > Math.abs(dy) * 1.1) {
+                if (dx >= 0) {
+                    x1 = pRect.right - cRect.left;
+                    y1 = pCenterY;
+                    x2 = chRect.left - cRect.left;
+                    y2 = chCenterY;
+                } else {
+                    x1 = pRect.left - cRect.left;
+                    y1 = pCenterY;
+                    x2 = chRect.right - cRect.left;
+                    y2 = chCenterY;
+                }
+                const midX = x1 + (x2 - x1) * 0.5;
+                const swingY = Math.abs(y2 - y1) < 55 ? (dx >= 0 ? 36 : -36) : 0;
+                cx1 = midX;
+                cy1 = y1 - swingY;
+                cx2 = midX;
+                cy2 = y2 + swingY;
+            } else {
+                if (dy >= 0) {
+                    x1 = pCenterX;
+                    y1 = pRect.bottom - cRect.top;
+                    x2 = chCenterX;
+                    y2 = chRect.top - cRect.top;
+                } else {
+                    x1 = pCenterX;
+                    y1 = pRect.top - cRect.top;
+                    x2 = chCenterX;
+                    y2 = chRect.bottom - cRect.top;
+                }
+                const midY = y1 + (y2 - y1) * 0.5;
+                const swingX = Math.abs(x2 - x1) < 55 ? (dy >= 0 ? 40 : -40) : 0;
+                cx1 = x1 + swingX;
+                cy1 = midY;
+                cx2 = x2 - swingX;
+                cy2 = midY;
+            }
+
+            const color = childEl.getAttribute('data-node-color') || '#64748B';
+
+            const path = document.createElementNS(svgNs, 'path');
+            path.setAttribute('d', `M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}`);
+            path.setAttribute('fill', 'none');
+            path.setAttribute('stroke', color);
+            path.setAttribute('stroke-opacity', '0.75');
+            path.setAttribute('stroke-width', '2');
+            path.setAttribute('stroke-dasharray', '6 5');
+            path.setAttribute('stroke-linecap', 'round');
+            svg.appendChild(path);
+
+            [[x1, y1], [x2, y2]].forEach(([cx, cy]) => {
+                const dot = document.createElementNS(svgNs, 'circle');
+                dot.setAttribute('cx', String(cx));
+                dot.setAttribute('cy', String(cy));
+                dot.setAttribute('r', '4');
+                dot.setAttribute('fill', color);
+                svg.appendChild(dot);
+            });
+        });
+    },
+}));
+
 Alpine.data('entryModal', (templates = {}) => ({
     open: false,
     isEdit: false,

@@ -155,6 +155,39 @@ class SpaceModuleTest extends TestCase
 
         $this->assertNull($cred->fresh()->entry_id);
 
+        // Attach and detach an existing partner/client to the entry
+        $client = Partner::create([
+            'space_id' => $courses->id,
+            'name' => 'Merits Client',
+            'role' => 'Owner',
+            'phone' => '01711112222',
+            'address' => 'Banani, Dhaka',
+        ]);
+
+        $this->post("/spaces/{$courses->slug}/entries/{$entry->id}/attach-partner", [
+            'partner_id' => $client->id,
+        ])->assertRedirect();
+
+        $this->assertSame($entry->id, $client->fresh()->entry_id);
+
+        $this->get("/spaces/{$courses->slug}/entries/{$entry->id}")
+            ->assertOk()
+            ->assertSee('Merits Client')
+            ->assertSee('01711112222')
+            ->assertSee('Banani, Dhaka')
+            ->assertSee('+ Add Object');
+
+        $this->get("/spaces/{$courses->slug}/partners/{$client->id}")
+            ->assertOk()
+            ->assertSee('Merits Client')
+            ->assertSee('Banani, Dhaka')
+            ->assertSee('Laracasts Architecture');
+
+        $this->delete("/spaces/{$courses->slug}/entries/{$entry->id}/detach-partner/{$client->id}")
+            ->assertRedirect();
+
+        $this->assertNull($client->fresh()->entry_id);
+
         $this->get("/spaces/{$other->slug}/entries/{$entry->id}")->assertNotFound();
 
         // Scope binding must reject mismatched space
