@@ -8,8 +8,8 @@
 ></div>
 
 <aside
-    :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
-    class="fixed inset-y-0 left-0 z-50 w-64 vault-surface border-r vault-border flex flex-col transition-transform duration-200 ease-out lg:translate-x-0"
+    :class="[sidebarOpen ? 'translate-x-0' : '-translate-x-full', sidebarHidden ? 'lg:-translate-x-full' : 'lg:translate-x-0']"
+    class="fixed inset-y-0 left-0 z-50 w-64 vault-surface border-r vault-border flex flex-col transition-transform duration-200 ease-out"
 >
     {{-- Brand --}}
     <div class="h-16 px-5 flex items-center justify-between border-b vault-border">
@@ -21,9 +21,14 @@
             </span>
             <span class="font-semibold tracking-tight vault-text">Vault Manage</span>
         </a>
-        <button @click="sidebarOpen = false" class="lg:hidden vault-text-secondary hover:vault-text p-1">
+        <button @click="sidebarOpen = false" class="lg:hidden vault-text-secondary hover:vault-text p-1 cursor-pointer" aria-label="Close sidebar">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
+        <button @click="toggleSidebarDesktop()" title="Hide Sidebar" class="hidden lg:inline-flex vault-text-muted hover:vault-text p-1.5 rounded-lg hover:bg-white/5 transition cursor-pointer" aria-label="Hide sidebar">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
             </svg>
         </button>
     </div>

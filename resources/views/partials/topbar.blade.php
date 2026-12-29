@@ -16,6 +16,19 @@
                 </svg>
             </button>
 
+            {{-- Desktop sidebar toggle --}}
+            <button
+                @click="toggleSidebarDesktop()"
+                type="button"
+                :title="sidebarHidden ? 'Show Sidebar' : 'Hide Sidebar'"
+                class="hidden lg:inline-flex p-2 rounded-lg vault-text-secondary hover:vault-text vault-inner transition items-center justify-center cursor-pointer"
+                aria-label="Toggle sidebar"
+            >
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+            </button>
+
             {{-- Mobile back button when inside a Space --}}
             @isset($space)
                 <a

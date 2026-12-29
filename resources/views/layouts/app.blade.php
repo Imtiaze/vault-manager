@@ -23,7 +23,15 @@
 </head>
 <body
     class="min-h-screen vault-canvas antialiased selection:bg-indigo-500/25"
-    x-data="{ sidebarOpen: false }"
+    x-data="{
+        sidebarOpen: false,
+        sidebarHidden: localStorage.getItem('vault_sidebar_hidden') === '1',
+        toggleSidebarDesktop() {
+            this.sidebarHidden = !this.sidebarHidden;
+            localStorage.setItem('vault_sidebar_hidden', this.sidebarHidden ? '1' : '0');
+            setTimeout(() => window.dispatchEvent(new Event('resize')), 210);
+        }
+    }"
     @if (session('status'))
         x-init="$nextTick(() => $store.toast.show(@js(session('status')), 'success'))"
     @elseif ($errors->any())
@@ -33,7 +41,10 @@
     <div class="flex min-h-screen">
         @include('partials.sidebar')
 
-        <div class="flex flex-1 flex-col min-w-0 lg:pl-64">
+        <div
+            class="flex flex-1 flex-col min-w-0 transition-[padding] duration-200 ease-out"
+            :class="sidebarHidden ? 'lg:pl-0' : 'lg:pl-64'"
+        >
             @include('partials.topbar')
 
             <main class="flex-1 px-4 pt-5 pb-24 md:py-6 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto">
