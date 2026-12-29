@@ -257,5 +257,11 @@ class DynamicCustomizationTest extends TestCase
         ])->assertOk()->assertJsonPath('label', 'Growth & Ads');
 
         $this->assertSame('Growth & Ads', $space->fresh()->allEntryTypeOptions()['marketing'] ?? null);
+
+        $this->deleteJson("/spaces/{$space->slug}/sections/marketing")
+            ->assertOk()
+            ->assertJsonPath('deleted', true);
+
+        $this->assertArrayNotHasKey('marketing', $space->fresh()->allEntryTypeOptions());
     }
 }

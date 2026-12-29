@@ -35,6 +35,7 @@ Route::middleware('auth')->group(function (): void {
     Route::patch('/spaces/{space:slug}/toggle-active', [SpaceController::class, 'toggleActive'])->name('spaces.toggle-active');
     Route::post('/spaces/{space:slug}/sections', [SpaceController::class, 'storeEntrySection'])->name('spaces.sections.store');
     Route::put('/spaces/{space:slug}/sections/{slug}', [SpaceController::class, 'updateEntrySection'])->name('spaces.sections.update');
+    Route::delete('/spaces/{space:slug}/sections/{slug}', [SpaceController::class, 'destroyEntrySection'])->name('spaces.sections.destroy');
 
     // Space-scoped modules with automatic child-to-space binding verification
     Route::scopeBindings()->group(function (): void {

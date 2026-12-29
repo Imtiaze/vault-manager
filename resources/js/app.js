@@ -573,41 +573,75 @@ Alpine.data('visualTreeMap', (entryId = 'default') => ({
         const availW = parentBox ? Math.max(300, parentBox.clientWidth - 24) : 640;
         const availH = parentBox ? Math.max(320, parentBox.clientHeight - 24) : 480;
 
-        // Fit circular layout horizontally within availW so there is no horizontal scroll
-        const maxReachX = Math.max(120, availW / 2 - 110);
+        // Measure actual node dimensions to guarantee generous breathing room and zero overlap
+        const childEls = nodeEls.filter((el) => el !== rootEl);
+        const maxChildW = childEls.length ? Math.max(...childEls.map((el) => el.offsetWidth || 180)) : 180;
+        const maxChildH = childEls.length ? Math.max(...childEls.map((el) => el.offsetHeight || 100)) : 100;
+
+        const minR1X = Math.round(rootEl.offsetWidth / 2 + maxChildW / 2 + 72);
+        const minR1Y = Math.round(rootEl.offsetHeight / 2 + maxChildH / 2 + 64);
+        const maxReachX = Math.max(minR1X, availW / 2 - maxChildW / 2 - 16);
+
         let r1X = 0;
         let stepX = 0;
         if (l1Count > 0) {
             if (maxDepth <= 1) {
-                r1X = Math.min(Math.max(160, l1Count * 36), maxReachX);
+                r1X = Math.min(Math.max(minR1X, l1Count * 52), maxReachX);
             } else {
-                r1X = Math.min(Math.max(145, l1Count * 30), maxReachX * 0.54);
-                stepX = Math.max(105, Math.min(170, (maxReachX - r1X) / (maxDepth - 1)));
+                r1X = Math.min(Math.max(minR1X, l1Count * 42), maxReachX * 0.58);
+                stepX = Math.max(135, Math.min(195, (maxReachX - r1X) / (maxDepth - 1)));
             }
         }
 
-        const r1Y = l1Count > 0 ? Math.max(155, l1Count * 26) : 0;
-        const stepY = 145;
-        const reachY = l1Count > 0 ? r1Y + Math.max(0, maxDepth - 1) * stepY + 100 : 120;
+        const r1Y = l1Count > 0 ? Math.max(minR1Y, l1Count * 40) : 0;
+        const stepY = Math.max(160, maxChildH + 55);
+        const reachY = l1Count > 0 ? r1Y + Math.max(0, maxDepth - 1) * stepY + maxChildH / 2 + 24 : 120;
 
-        const canvasW = availW;
-        const canvasH = Math.max(availH, reachY * 2);
+        const canvasW = Math.max(availW, Math.round(r1X * 2 + maxChildW + 32));
+        let canvasH = Math.max(availH, Math.round(reachY * 2));
         const centerX = canvasW / 2;
         const centerY = canvasH / 2;
 
         canvas.style.width = `${canvasW}px`;
         canvas.style.height = `${canvasH}px`;
 
-        const placeEl = (el, cx, cy) => {
+        const placed = [];
+        const placeEl = (el, cx, cy, isRoot = false) => {
             el.style.position = 'absolute';
-            const maxLeft = Math.max(8, canvasW - el.offsetWidth - 8);
-            const left = Math.min(maxLeft, Math.max(8, Math.round(cx - el.offsetWidth / 2)));
-            const top = Math.max(8, Math.round(cy - el.offsetHeight / 2));
+            const w = el.offsetWidth;
+            const h = el.offsetHeight;
+            const maxLeft = Math.max(8, canvasW - w - 8);
+            let left = Math.min(maxLeft, Math.max(8, Math.round(cx - w / 2)));
+            let top = Math.max(8, Math.round(cy - h / 2));
+
+            if (!isRoot) {
+                const pad = 22;
+                for (let attempt = 0; attempt < 12; attempt++) {
+                    const hit = placed.find((b) => !(
+                        left + w + pad <= b.left ||
+                        left >= b.left + b.w + pad ||
+                        top + h + pad <= b.top ||
+                        top >= b.top + b.h + pad
+                    ));
+                    if (!hit) break;
+                    const dx = (left + w / 2) - centerX;
+                    const dy = (top + h / 2) - centerY;
+                    const len = Math.hypot(dx, dy) || 1;
+                    left = Math.min(maxLeft, Math.max(8, Math.round(left + (dx / len) * 32)));
+                    top = Math.max(8, Math.round(top + (dy / len) * 32));
+                }
+            }
+
             el.style.left = `${left}px`;
             el.style.top = `${top}px`;
+            placed.push({ el, left, top, w, h });
+            if (top + h + 16 > canvasH) {
+                canvasH = top + h + 16;
+                canvas.style.height = `${canvasH}px`;
+            }
         };
 
-        placeEl(rootEl, centerX, centerY);
+        placeEl(rootEl, centerX, centerY, true);
 
         const placeBranch = (parentId, angle, depth, rx, ry) => {
             const kids = childrenMap[parentId] || [];

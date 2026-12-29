@@ -212,6 +212,50 @@ class SpaceController extends Controller
         return back()->with('status', "Section renamed to '{$label}'.");
     }
 
+    public function destroyEntrySection(Request $request, Space $space, string $slug): RedirectResponse|JsonResponse
+    {
+        $entriesCount = $space->entries()->where('type', $slug)->count();
+        if ($entriesCount > 0) {
+            $message = "Cannot delete this section while {$entriesCount} " . Str::plural('entry', $entriesCount) . ' still belong to it.';
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 422);
+            }
+
+            return back()->withErrors(['section' => $message]);
+        }
+
+        $customTypes = array_values(array_filter(
+            is_array($space->custom_entry_types) ? $space->custom_entry_types : [],
+            fn (array $row) => ($row['slug'] ?? null) !== $slug
+        ));
+
+        $enabledTypes = array_values(array_filter(
+            is_array($space->enabled_entry_types)
+                ? $space->enabled_entry_types
+                : array_map(fn ($t) => $t->value, $space->allowedEntryTypes()),
+            fn (string $val) => $val !== $slug
+        ));
+
+        $templates = is_array($space->field_templates) ? $space->field_templates : [];
+        unset($templates[$slug]);
+
+        $space->update([
+            'custom_entry_types' => $customTypes,
+            'enabled_entry_types' => $enabledTypes,
+            'field_templates' => $templates,
+        ]);
+
+        $this->logger->log(ActivityAction::Updated, $space, spaceId: $space->id);
+
+        if ($request->expectsJson()) {
+            return response()->json(['deleted' => true]);
+        }
+
+        return redirect()
+            ->route('spaces.entries.index', $space)
+            ->with('status', 'Section removed.');
+    }
+
     public function destroy(Request $request, Space $space): RedirectResponse|JsonResponse
     {
         $space->delete();

@@ -11,9 +11,12 @@
         sectionAddOpen: false,
         sectionEditOpen: false,
         sectionEditAction: '',
+        sectionEditDeleteAction: '',
         sectionEditLabel: '',
-        openSectionEdit(url, label) {
+        sectionDeleteOpen: false,
+        openSectionEdit(url, deleteUrl, label) {
             this.sectionEditAction = url;
+            this.sectionEditDeleteAction = deleteUrl;
             this.sectionEditLabel = label;
             this.sectionEditOpen = true;
         },
@@ -52,8 +55,8 @@
                     @if ($type === $typeSlug)
                         <button
                             type="button"
-                            @click="openSectionEdit('{{ route('spaces.sections.update', [$space, $typeSlug]) }}', @js($typeLabel))"
-                            title="Rename Section"
+                            @click="openSectionEdit('{{ route('spaces.sections.update', [$space, $typeSlug]) }}', '{{ route('spaces.sections.destroy', [$space, $typeSlug]) }}', @js($typeLabel))"
+                            title="Edit / Delete Section"
                             class="pr-2 pl-0.5 py-1 text-[11px] vault-text-muted hover:vault-text cursor-pointer"
                         >
                             <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
@@ -405,7 +408,7 @@
         >
             <div class="w-10 h-1 rounded-full bg-zinc-600/50 mx-auto md:hidden"></div>
             <div class="flex items-center justify-between">
-                <h2 class="text-base font-semibold vault-text">Rename Section</h2>
+                <h2 class="text-base font-semibold vault-text">Edit Section</h2>
                 <button type="button" @click="sectionEditOpen = false" class="vault-text-secondary hover:vault-text cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center -mr-2">&times;</button>
             </div>
 
@@ -417,10 +420,56 @@
                     <input type="text" name="label" x-model="sectionEditLabel" required class="w-full px-3 py-2 rounded-xl vault-input text-sm">
                 </div>
 
-                <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" @click="sectionEditOpen = false" class="px-4 py-2 rounded-xl text-xs font-medium vault-text-secondary hover:vault-text cursor-pointer">Cancel</button>
-                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold vault-btn cursor-pointer">Save Name</button>
+                <div class="flex items-center justify-between gap-2 pt-2">
+                    <button
+                        type="button"
+                        @click="sectionEditOpen = false; sectionDeleteOpen = true"
+                        class="px-3 py-2 rounded-xl text-xs font-medium text-rose-400 hover:bg-rose-500/10 transition cursor-pointer"
+                    >
+                        Delete Section
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" @click="sectionEditOpen = false" class="px-4 py-2 rounded-xl text-xs font-medium vault-text-secondary hover:vault-text cursor-pointer">Cancel</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold vault-btn cursor-pointer">Save Name</button>
+                    </div>
                 </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- Custom Delete Section Confirmation Modal --}}
+    <div
+        x-show="sectionDeleteOpen"
+        x-cloak
+        @keydown.escape.window="sectionDeleteOpen = false"
+        class="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4 bg-black/60 backdrop-blur-xs"
+    >
+        <div
+            @click.outside="sectionDeleteOpen = false"
+            class="vault-surface border vault-border rounded-t-2xl md:rounded-2xl w-full md:max-w-sm p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] md:pb-5 shadow-2xl space-y-4"
+        >
+            <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <h3 class="text-sm font-semibold vault-text">Delete Section?</h3>
+                    <p class="text-xs vault-text-secondary mt-1 leading-relaxed">
+                        Are you sure you want to remove the <span class="font-semibold vault-text" x-text="sectionEditLabel"></span> section from {{ $space->name }}?
+                    </p>
+                </div>
+            </div>
+
+            <form method="POST" :action="sectionEditDeleteAction" x-data="{ submitting: false }" @submit="submitting = true" class="flex items-center justify-end gap-2 pt-1">
+                @csrf
+                @method('DELETE')
+                <button type="button" @click="sectionDeleteOpen = false" :disabled="submitting" class="px-4 py-2 rounded-xl text-xs font-medium vault-text-secondary hover:vault-text cursor-pointer disabled:opacity-50">Cancel</button>
+                <button type="submit" :disabled="submitting" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-rose-500/90 hover:bg-rose-500 text-white cursor-pointer disabled:opacity-60">
+                    <span x-show="!submitting">Delete</span>
+                    <span x-show="submitting" x-cloak>Deleting...</span>
+                </button>
             </form>
         </div>
     </div>
