@@ -6,28 +6,90 @@ function getCsrfToken() {
     return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
 }
 
+Alpine.store('vaultPin', {
+    open: false,
+    pin: '',
+    error: '',
+    _resolve: null,
+    _reject: null,
+
+    ask(errorMessage = '') {
+        this.pin = '';
+        this.error = errorMessage;
+        this.open = true;
+        return new Promise((resolve, reject) => {
+            this._resolve = resolve;
+            this._reject = reject;
+        });
+    },
+
+    submit() {
+        if (!/^\d{4}$/.test(this.pin)) {
+            this.error = 'Please enter a 4-digit PIN.';
+            return;
+        }
+        const entered = this.pin;
+        this.open = false;
+        this.pin = '';
+        this.error = '';
+        if (this._resolve) {
+            this._resolve(entered);
+            this._resolve = null;
+            this._reject = null;
+        }
+    },
+
+    cancel() {
+        this.open = false;
+        this.pin = '';
+        this.error = '';
+        if (this._reject) {
+            this._reject(new Error('PIN entry cancelled.'));
+            this._resolve = null;
+            this._reject = null;
+        }
+    },
+});
+
 async function vaultFetch(url, options = {}) {
-    const response = await fetch(url, {
-        method: options.method ?? 'POST',
-        headers: {
+    let pinHeader = options.headers?.['X-Vault-Pin'] ?? null;
+
+    while (true) {
+        const headers = {
             'Accept': 'application/json',
             'Content-Type': 'application/json',
             'X-CSRF-TOKEN': getCsrfToken(),
             ...(options.headers ?? {}),
-        },
-        body: options.body ? JSON.stringify(options.body) : undefined,
-    });
+        };
+        if (pinHeader) {
+            headers['X-Vault-Pin'] = pinHeader;
+        }
 
-    if (!response.ok) {
+        const response = await fetch(url, {
+            method: options.method ?? 'POST',
+            headers,
+            body: options.body ? JSON.stringify(options.body) : undefined,
+        });
+
+        if (response.ok) {
+            return response.json();
+        }
+
         let message = 'Request failed.';
+        let data = null;
         try {
-            const data = await response.json();
+            data = await response.json();
             message = data.message ?? message;
         } catch (_) {}
+
+        if ((response.status === 423 || response.status === 422) && data?.pin_required) {
+            const errMsg = response.status === 422 ? message : '';
+            pinHeader = await Alpine.store('vaultPin').ask(errMsg);
+            continue;
+        }
+
         throw new Error(message);
     }
-
-    return response.json();
 }
 
 async function copyTextToClipboard(text) {

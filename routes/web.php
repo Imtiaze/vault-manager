@@ -4,6 +4,7 @@ use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
+use App\Http\Middleware\EnsureVaultPinUnlocked;
 use App\Http\Controllers\BankAccountController;
 use App\Http\Controllers\CredentialController;
 use App\Http\Controllers\DashboardController;
@@ -22,6 +23,8 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/account/password', [PasswordController::class, 'edit'])->name('account.password.edit');
     Route::put('/account/password', [PasswordController::class, 'update'])->name('account.password.update');
+    Route::put('/account/vault-pin', [PasswordController::class, 'updateVaultPin'])->name('account.vault-pin.update');
+    Route::delete('/account/vault-pin', [PasswordController::class, 'destroyVaultPin'])->name('account.vault-pin.destroy');
 
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/search', SearchController::class)->name('search');
@@ -75,8 +78,8 @@ Route::middleware('auth')->group(function (): void {
         Route::delete('/spaces/{space:slug}/bank-accounts/{bankAccount}', [BankAccountController::class, 'destroy'])->name('spaces.bank-accounts.destroy');
     });
 
-    // Audited sensitive reveal/copy endpoints (rate-limited)
-    Route::middleware('throttle:60,1')->group(function (): void {
+    // Audited sensitive reveal/copy endpoints (rate-limited + optional 4-digit Vault PIN)
+    Route::middleware(['throttle:60,1', EnsureVaultPinUnlocked::class])->group(function (): void {
         Route::post('/partners/{partner}/reveal-nid', [PartnerController::class, 'revealNid'])->name('partners.reveal-nid');
         Route::post('/credentials/{credential}/reveal', [CredentialController::class, 'reveal'])->name('credentials.reveal');
         Route::post('/credentials/{credential}/copy', [CredentialController::class, 'copy'])->name('credentials.copy');

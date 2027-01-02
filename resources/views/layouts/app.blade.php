@@ -55,6 +55,7 @@
 
     @include('partials.mobile-nav')
     @include('partials.search-modal')
+    @include('partials.vault-pin-modal')
     @include('partials.toast')
 </body>
 </html>

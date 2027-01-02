@@ -116,7 +116,7 @@
                     href="{{ route('account.password.edit') }}"
                     class="w-full flex items-center justify-between px-4 min-h-[48px] rounded-xl vault-btn text-sm font-medium"
                 >
-                    <span>Change Password</span>
+                    <span>Profile &amp; Security</span>
                     <span class="text-xs vault-text-secondary">&rarr;</span>
                 </a>
 

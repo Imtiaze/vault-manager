@@ -99,7 +99,7 @@
         </div>
         <a
             href="{{ route('account.password.edit') }}"
-            title="Change Password"
+            title="Profile & Security"
             class="p-1.5 rounded-lg vault-btn shrink-0"
         >
             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
